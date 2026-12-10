@@ -2,7 +2,7 @@
   "generated": "2026-12-10",
   "club_count": 1362,
   "group_count": 57,
-  "with_website": 693,
+  "with_website": 708,
   "with_email": 448,
   "with_phone": 703,
   "with_address": 1178,
@@ -153,9 +153,9 @@
     }
   },
   "by_verification": {
-    "directory-listed": 842,
-    "club-site-confirmed": 173,
-    "association-listed": 296,
+    "directory-listed": 836,
+    "club-site-confirmed": 186,
+    "association-listed": 289,
     "unverified": 51
   },
   "coord_precision": {
