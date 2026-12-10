@@ -1,0 +1,67 @@
+:root{--bg:#f6f8fa;--card:#fff;--text:#17202a;--muted:#5b6b7a;--accent:#0b6e8c;--border:#d8e1e8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+header{background:linear-gradient(135deg,#083b52,#0b6e8c);color:#fff;padding:2rem 1rem;text-align:center}
+header h1{margin:0 0 .4rem;font-size:clamp(1.6rem,4vw,2.4rem)}
+header p{margin:0;opacity:.92}
+main{max-width:1100px;margin:0 auto;padding:1rem}
+section{margin:1.6rem 0}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.controls{display:flex;flex-wrap:wrap;gap:.8rem}
+.field{display:flex;flex-direction:column;gap:.25rem}
+.field.grow{flex:1 1 260px}
+label{font-weight:600;font-size:.9rem}
+input[type=search],select{padding:.6rem .7rem;border:1px solid var(--border);border-radius:.5rem;font-size:1rem;background:#fff;color:var(--text)}
+.checks{display:flex;flex-wrap:wrap;gap:1rem;margin:.8rem 0}
+.checks label{font-weight:400}
+#result-count{color:var(--muted);margin:.4rem 0 1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.9rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:.7rem;padding:1rem;text-align:left;width:100%}
+button.card{cursor:pointer;font:inherit;color:inherit}
+button.card:hover,button.card:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+.card h3{margin:0 0 .3rem;font-size:1.05rem}
+.card p{margin:.2rem 0}
+.muted{color:var(--muted)}
+.badges{margin-top:.55rem;display:flex;flex-wrap:wrap;gap:.35rem}
+.badge{font-size:.75rem;background:#e8f2f6;color:#083b52;border-radius:999px;padding:.12rem .55rem}
+#show-more{display:block;margin:1.2rem auto;padding:.7rem 1.4rem;border:0;border-radius:.6rem;background:var(--accent);color:#fff;font-size:1rem;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.7rem}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:.7rem;padding:.8rem 1rem;cursor:pointer;font:inherit;text-align:left;color:inherit}
+.stat:hover,.stat:focus-visible{border-color:var(--accent);outline:2px solid var(--accent)}
+.stat strong{display:block;font-size:1.5rem}
+a{color:var(--accent)}
+footer{max-width:1100px;margin:2rem auto 0;padding:1rem;border-top:1px solid var(--border);color:var(--muted);font-size:.92rem}
+dialog{border:1px solid var(--border);border-radius:.8rem;max-width:min(560px,92vw);padding:1.4rem}
+dialog::backdrop{background:rgba(10,25,35,.45)}
+#detail-close{float:right;border:0;background:none;font-size:1.2rem;cursor:pointer}
+#detail-body h2{margin-top:0}
+#detail-body dt{font-weight:700;margin-top:.7rem}
+#detail-body dd{margin:.15rem 0 0}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10161c;--card:#18222c;--text:#e8eef3;--muted:#9db0bf;--border:#2b3a47}
+  input[type=search],select{background:#18222c}
+  .badge{background:#123444;color:#cfe8f2}
+}
+
+/* Club-site creation form + rendered club sites */
+.header-link{color:#fff;font-weight:600}
+.create-form{display:flex;flex-direction:column;gap:1rem;max-width:760px}
+.create-form input[type=text],.create-form input[type=email],.create-form input[type=url],.create-form input[type=tel],.create-form textarea{padding:.6rem .7rem;border:1px solid var(--border);border-radius:.5rem;font-size:1rem;background:#fff;color:var(--text);font-family:inherit;width:100%}
+.create-form .preview{margin:.2rem 0 0}
+#submit{align-self:flex-start;padding:.7rem 1.4rem;border:0;border-radius:.6rem;background:var(--accent);color:#fff;font-size:1rem;cursor:pointer}
+#submit:disabled{opacity:.6;cursor:wait}
+#form-status{margin:0}
+.club-header{text-align:center}
+.club-tagline{font-size:1.1rem}
+.club-main{max-width:760px}
+.club-main section{margin:1.4rem 0}
+.club-main ul{padding-left:1.2rem}
+@media (prefers-color-scheme:dark){
+  .create-form input[type=text],.create-form input[type=email],.create-form input[type=url],.create-form input[type=tel],.create-form textarea{background:#18222c}
+}
+
+/* Curling news */
+.news-card h3{font-size:1rem}
+.news-card h3 a{text-decoration:none}
+.news-card h3 a:hover,.news-card h3 a:focus-visible{text-decoration:underline}
+.news-meta{font-size:.85rem}

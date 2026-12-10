@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canadian Curling Clubs Directory</title>
+<meta name="description" content="Search curling clubs across Canada by name, city and province or territory.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>🥌 Canadian Curling Clubs</h1>
+  <p id="tagline">Loading directory…</p>
+  <p><a class="header-link" href="create.html">Create your club site — yourclub.curling.com</a></p>
+</header>
+
+<main>
+  <section aria-labelledby="search-heading">
+    <h2 id="search-heading" class="visually-hidden">Search clubs</h2>
+    <div class="controls">
+      <div class="field grow">
+        <label for="q">Search by club or city</label>
+        <input id="q" type="search" placeholder="e.g. Victoria, Calgary Curling…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="province">Province / territory</label>
+        <select id="province"><option value="">All of Canada</option></select>
+      </div>
+      <div class="field">
+        <label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="province">Province, then city</option>
+          <option value="name">Club name</option>
+          <option value="city">City</option>
+        </select>
+      </div>
+    </div>
+    <div class="checks" role="group" aria-label="Contact filters">
+      <label><input type="checkbox" id="has-website"> Has website</label>
+      <label><input type="checkbox" id="has-email"> Has email</label>
+      <label><input type="checkbox" id="has-phone"> Has phone</label>
+    </div>
+    <p id="result-count" role="status" aria-live="polite"></p>
+    <div id="results" class="grid"></div>
+    <button id="show-more" type="button" hidden>Show more clubs</button>
+  </section>
+
+  <section aria-labelledby="news-heading">
+    <h2 id="news-heading">Curling news</h2>
+    <p class="muted">Latest headlines from World Curling, Curling Canada and CBC Curling. <span id="news-updated"></span></p>
+    <div id="news" class="grid" aria-live="polite"><p class="muted">Loading news…</p></div>
+  </section>
+
+  <section aria-labelledby="provinces-heading">
+    <h2 id="provinces-heading">Clubs by province / territory</h2>
+    <div id="province-stats" class="stats"></div>
+  </section>
+
+  <section aria-labelledby="groups-heading">
+    <h2 id="groups-heading">Facebook curling groups</h2>
+    <p class="muted">A sample of public and discoverable Facebook groups found by keyword search. Member counts over 1,000 are rounded down by Facebook.</p>
+    <div id="groups" class="grid"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Listings are compiled from public directories and association listings and may be out of date or incomplete. Personal contact details are never published here.</p>
+  <p>Club listed incorrectly, or want a correction or removal? <a href="mailto:corrections@example.com">Request a correction</a> (placeholder — update before launch).</p>
+  <p id="generated" class="muted"></p>
+</footer>
+
+<dialog id="detail" aria-labelledby="detail-title">
+  <button id="detail-close" type="button" aria-label="Close details">✕</button>
+  <div id="detail-body"></div>
+</dialog>
+
+<script src="app.js"></script>
+<script src="news.js"></script>
+</body>
+</html>

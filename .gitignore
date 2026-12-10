@@ -1,0 +1,4 @@
+clubsites.db
+news_cache.json
+__pycache__/
+.admin_token

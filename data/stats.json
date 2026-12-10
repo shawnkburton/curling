@@ -1,0 +1,31 @@
+{
+  "generated": "2026-12-10",
+  "club_count": 1034,
+  "group_count": 57,
+  "with_website": 506,
+  "with_email": 381,
+  "with_phone": 603,
+  "with_address": 790,
+  "personal_contact_fields_withheld": 39,
+  "by_province": {
+    "Alberta": 197,
+    "British Columbia": 101,
+    "Manitoba": 111,
+    "New Brunswick": 28,
+    "Newfoundland and Labrador": 19,
+    "Northwest Territories": 8,
+    "Nova Scotia": 35,
+    "Nunavut": 3,
+    "Ontario": 257,
+    "Prince Edward Island": 6,
+    "Quebec": 103,
+    "Saskatchewan": 162,
+    "Yukon": 4
+  },
+  "by_verification": {
+    "directory-listed": 666,
+    "club-site-confirmed": 171,
+    "association-listed": 183,
+    "unverified": 14
+  }
+}

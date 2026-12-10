@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your club site — Canadian Curling Clubs</title>
+<meta name="description" content="Create a free website for your curling club at yourclub.curling.com.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>🥌 Create your club site</h1>
+  <p>Every club gets its own address: <strong>yourclub.curling.com</strong></p>
+  <p><a class="header-link" href="index.html">← Back to the club directory</a></p>
+</header>
+
+<main>
+  <p>Fill this in and your club site address is reserved right away. Sites are
+  reviewed before they go live, to prevent impersonation — you will see a
+  “pending approval” page at your address until it is approved. The service
+  launches first on the test domain
+  (<strong>yourclub.curling.boozedonkey.com</strong>) and moves to
+  <strong>yourclub.curling.com</strong> for production; your reserved name
+  carries over.</p>
+
+  <form id="create-form" class="create-form" novalidate>
+    <div class="field">
+      <label for="club-name">Club name *</label>
+      <input id="club-name" name="club_name" type="text" maxlength="120" required
+             placeholder="e.g. Victoria Curling Club" autocomplete="organization">
+    </div>
+
+    <div class="field">
+      <label for="slug">Desired subdomain *</label>
+      <input id="slug" name="slug" type="text" maxlength="40" required
+             pattern="[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])?"
+             placeholder="e.g. victoria" autocomplete="off" spellcheck="false">
+      <p class="muted preview">Your address: <strong id="slug-preview">yourclub.curling.com</strong><br>
+      <span id="slug-preview-test">Launches first as yourclub.curling.boozedonkey.com</span></p>
+    </div>
+
+    <div class="controls">
+      <div class="field grow">
+        <label for="city">City</label>
+        <input id="city" name="city" type="text" maxlength="80" autocomplete="address-level2">
+      </div>
+      <div class="field grow">
+        <label for="province">Province / territory</label>
+        <select id="province" name="province">
+          <option value="">Select…</option>
+          <option>Alberta</option>
+          <option>British Columbia</option>
+          <option>Manitoba</option>
+          <option>New Brunswick</option>
+          <option>Newfoundland and Labrador</option>
+          <option>Northwest Territories</option>
+          <option>Nova Scotia</option>
+          <option>Nunavut</option>
+          <option>Ontario</option>
+          <option>Prince Edward Island</option>
+          <option>Quebec</option>
+          <option>Saskatchewan</option>
+          <option>Yukon</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="contact-email">Contact email *</label>
+      <input id="contact-email" name="contact_email" type="email" maxlength="254" required
+             placeholder="club@example.com" autocomplete="email">
+      <p class="muted">Shown on your club site once approved, so curlers can reach you.</p>
+    </div>
+
+    <div class="field">
+      <label for="tagline">Tagline</label>
+      <input id="tagline" name="tagline" type="text" maxlength="160"
+             placeholder="e.g. Curling in the heart of the city since 1952">
+    </div>
+
+    <div class="field">
+      <label for="about">About your club</label>
+      <textarea id="about" name="about" rows="6" maxlength="4000"
+                placeholder="Sheets, history, learn-to-curl nights, rentals…"></textarea>
+    </div>
+
+    <div class="controls">
+      <div class="field grow">
+        <label for="leagues">Leagues (one per line)</label>
+        <textarea id="leagues" name="leagues" rows="5"
+                  placeholder="Monday men's&#10;Tuesday ladies&#10;Friday mixed social"></textarea>
+      </div>
+      <div class="field grow">
+        <label for="bonspiels">Bonspiels (one per line)</label>
+        <textarea id="bonspiels" name="bonspiels" rows="5"
+                  placeholder="Annual mixed bonspiel — January"></textarea>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="field grow">
+        <label for="website">Existing website</label>
+        <input id="website" name="website" type="url" maxlength="300"
+               placeholder="https://…" autocomplete="url">
+      </div>
+      <div class="field grow">
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
+      </div>
+    </div>
+
+    <button id="submit" type="submit">Reserve my club site</button>
+    <p id="form-status" role="status" aria-live="polite"></p>
+  </form>
+</main>
+
+<footer>
+  <p>Club sites are reviewed before going live. Only submit a site for a club
+  you represent.</p>
+</footer>
+
+<script src="create.js"></script>
+</body>
+</html>
