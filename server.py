@@ -71,6 +71,16 @@ STATIC_FILES = {
     "/data/stats.json": ("data/stats.json", "application/json; charset=utf-8"),
     "/data/city-coords.json": ("data/city-coords.json", "application/json; charset=utf-8"),
     "/data/club-attributes.json": ("data/club-attributes.json", "application/json; charset=utf-8"),
+    "/vendor/leaflet/leaflet.css": ("vendor/leaflet/leaflet.css", "text/css; charset=utf-8"),
+    "/vendor/leaflet/leaflet.js": ("vendor/leaflet/leaflet.js", "text/javascript; charset=utf-8"),
+    "/vendor/leaflet/MarkerCluster.css": ("vendor/leaflet/MarkerCluster.css", "text/css; charset=utf-8"),
+    "/vendor/leaflet/MarkerCluster.Default.css": ("vendor/leaflet/MarkerCluster.Default.css", "text/css; charset=utf-8"),
+    "/vendor/leaflet/leaflet.markercluster.js": ("vendor/leaflet/leaflet.markercluster.js", "text/javascript; charset=utf-8"),
+    "/vendor/leaflet/images/marker-icon.png": ("vendor/leaflet/images/marker-icon.png", "image/png"),
+    "/vendor/leaflet/images/marker-icon-2x.png": ("vendor/leaflet/images/marker-icon-2x.png", "image/png"),
+    "/vendor/leaflet/images/marker-shadow.png": ("vendor/leaflet/images/marker-shadow.png", "image/png"),
+    "/vendor/leaflet/images/layers.png": ("vendor/leaflet/images/layers.png", "image/png"),
+    "/vendor/leaflet/images/layers-2x.png": ("vendor/leaflet/images/layers-2x.png", "image/png"),
 }
 
 FIELD_LIMITS = {

@@ -5,7 +5,7 @@
   "with_website": 506,
   "with_email": 381,
   "with_phone": 603,
-  "with_address": 790,
+  "with_address": 968,
   "personal_contact_fields_withheld": 39,
   "by_province": {
     "Alberta": 197,
@@ -29,9 +29,9 @@
     "unverified": 14
   },
   "coord_precision": {
-    "city": 429,
-    "address": 424,
-    "street": 181
+    "city": 302,
+    "address": 493,
+    "street": 239
   },
   "sheets_known": 8
 }

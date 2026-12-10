@@ -219,10 +219,16 @@ partner's delegation); none have been done from here.
 
 ## Map, facility attributes & newsletter (added 2026-12-09)
 
-- **Map view**: self-contained SVG (no tiles/CDNs, works offline). Clubs are
-  plotted by street-address geocode where available, else street, else city
-  centroid, else province centroid; `coord_precision` in `data/clubs.json`
-  records which. All locations are approximate.
+- **Map view**: Leaflet 1.9.4 + Leaflet.markercluster 1.5.3, vendored under
+  `vendor/leaflet/` (with licences) and lazy-loaded when Map view is first
+  opened, over OpenStreetMap standard tiles
+  (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`, © OpenStreetMap
+  contributors — attribution shown on the map). Tiles load in the browser
+  for normal browsing only; do not bulk-download them. Clubs are plotted by
+  street-address geocode where available, else street, else city centroid,
+  else province centroid; `coord_precision` in `data/clubs.json` records
+  which. All locations are approximate. If tiles fail, a fallback note
+  shows and the list view still works.
 - **Address geocoding**: NRCan Geolocator API (https://geolocator.api.geo.ca/),
   Natural Resources Canada, Open Government Licence – Canada. Results cached
   in `hidden_files/geocode-cache.json` (goal workspace, not shipped);

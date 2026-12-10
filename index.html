@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Canadian Curling Clubs Directory</title>
 <meta name="description" content="Search curling clubs across Canada by name, city and province or territory.">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
+<link rel="stylesheet" href="vendor/leaflet/MarkerCluster.Default.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -75,6 +78,7 @@
     <div id="map-wrap" hidden>
       <div id="map" aria-label="Map of Canada with curling club locations"></div>
       <p class="note" id="map-note">Approximate locations: plotted by street address where known, otherwise by city.</p>
+      <p class="note" id="map-fallback" hidden>Map tiles could not be loaded — the list view still works with the same filters.</p>
     </div>
     <p id="result-count" role="status" aria-live="polite"></p>
     <div id="results" class="grid"></div>

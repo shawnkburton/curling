@@ -168,7 +168,16 @@ function nearMe() {
     p => {
       userPos = {lat: p.coords.latitude, lng: p.coords.longitude};
       status.textContent = 'Showing nearest clubs first (by approximate club location). Your location is not stored.';
+      centerOnUserPending = true;
       shown = PAGE; applyFilters();
+      if (view === 'map' && leafletMap) {
+        centerOnUserPending = false;
+        leafletMap.setView([userPos.lat, userPos.lng], 9);
+        if (userMarker) userMarker.remove();
+        userMarker = L.circleMarker([userPos.lat, userPos.lng],
+          {radius: 8, color: '#1463a8', fillColor: '#1463a8', fillOpacity: .9})
+          .bindPopup('You are here (approx.)').addTo(leafletMap);
+      }
     },
     () => { status.textContent = 'Location permission denied — directory unchanged.'; },
     {timeout: 10000});
@@ -184,71 +193,68 @@ function setView(v) {
   if (v === 'map') renderMap();
 }
 
-// Simplified Canada outline (stylized, [lng, lat] points) — no external tiles.
-const CANADA_OUTLINE = [[-141,69.7],[-136,69.6],[-131,70.1],[-126,70.2],[-121,69.9],[-116,68.9],
-[-111,68.2],[-106,68.6],[-101,69.1],[-96,69.2],[-91,69.6],[-86,68.9],[-83,66.4],[-81,63.5],
-[-79,62.2],[-82,61],[-86,60],[-90,58.9],[-93.5,57.6],[-94.5,55.5],[-93,52.5],[-89,49.5],
-[-95,49],[-110,49],[-123,49],[-123,48.4],[-125,49.3],[-127.5,50.7],[-130,54],[-132,56.5],
-[-134.5,58.8],[-137,60.2],[-139.5,64],[-141,66.5],[-141,69.7]];
-const HUDSON = [[-94.5,57.6],[-92,55],[-90,52],[-86,51.5],[-82,52],[-79,51.2],[-78.5,53.5],
-[-79.5,56],[-82,58.5],[-86,60],[-90,58.9],[-93.5,57.6]];
-const ATLANTIC = [[-79,43.3],[-76,43.6],[-72,45],[-69,47.2],[-66,45],[-64,43.6],[-60,45.8],
-[-64.5,49.5],[-65.5,50.2],[-60,52],[-64,58.5],[-68,58.8],[-72,62],[-78,62.2],[-79,58],
-[-79.5,53.5],[-78.5,51.2],[-82,46.5],[-84.5,46.5],[-87,47],[-89,48],[-89,49.5]];
-const ISLANDS = [[-110,73],[-100,74],[-90,73.5],[-82,76],[-95,79],[-115,77],[-125,71.5]];
+// Interactive map: Leaflet (vendored) + OpenStreetMap tiles, lazy-loaded
+// only when Map view is first opened. Tiles are fetched by the browser for
+// normal browsing only; nothing is bulk-downloaded.
+let leafletMap = null, clusterLayer = null, userMarker = null;
+let leafletLoading = null, lastFitProvince = null, centerOnUserPending = false;
+const PRECISION_NOTE = {address: "Plotted by street address (approx.)",
+  street: "Plotted by street (approx.)", city: "Plotted by city (approx.)",
+  province: "Plotted by province (approx.)"};
 
-function project(lat, lng, w, h) {
-  return [ (lng + 142) / 90 * w, (84 - lat) / 42.5 * h ];
-}
-function outlinePath(points, w, h) {
-  return points.map(([lng, lat], i) => {
-    const [x, y] = project(lat, lng, w, h);
-    return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ') + ' Z';
-}
-
-function renderMap() {
-  const w = 960, h = 560;
-  const pts = filtered.filter(c => c.lat && c.lng);
-  // Grid-cluster markers so dense southern cities stay readable/clickable.
-  const cell = 14, clusters = new Map();
-  for (const c of pts) {
-    const [x, y] = project(c.lat, c.lng, w, h);
-    const key = `${Math.floor(x/cell)},${Math.floor(y/cell)}`;
-    if (!clusters.has(key)) clusters.set(key, {x, y, clubs: []});
-    clusters.get(key).clubs.push(c);
-  }
-  const shapes = [CANADA_OUTLINE, ATLANTIC].map(p =>
-    `<path d="${outlinePath(p, w, h)}" class="map-land"/>`).join('')
-    + `<path d="${outlinePath(HUDSON, w, h)}" class="map-water"/>`
-    + ISLANDS.map(([lng, lat]) => {
-        const [x, y] = project(lat, lng, w, h);
-        return `<ellipse cx="${x}" cy="${y}" rx="34" ry="12" class="map-land"/>`;
-      }).join('');
-  const markers = [...clusters.values()].map((cl, i) => {
-    const n = cl.clubs.length;
-    const label = n === 1 ? `${cl.clubs[0].name}, ${cl.clubs[0].city}`
-                          : `${n} clubs near ${cl.clubs[0].city}`;
-    return `<g class="marker" data-cluster="${i}" tabindex="0" role="button" aria-label="${esc(label)}">
-      <title>${esc(label)}</title>
-      <circle cx="${cl.x.toFixed(1)}" cy="${cl.y.toFixed(1)}" r="${n === 1 ? 4 : Math.min(13, 5 + Math.log2(n) * 2)}"/>
-      ${n > 1 ? `<text x="${cl.x.toFixed(1)}" y="${(cl.y + 3.5).toFixed(1)}">${n}</text>` : ''}
-    </g>`;
-  }).join('');
-  $('map').innerHTML =
-    `<svg viewBox="0 0 ${w} ${h}" width="100%" aria-hidden="false">${shapes}${markers}</svg>`;
-  const list = [...clusters.values()];
-  $('map').querySelectorAll('.marker').forEach(el => {
-    const open = () => {
-      const cl = list[Number(el.dataset.cluster)];
-      if (cl.clubs.length === 1) return showDetail(cl.clubs[0]);
-      // Cluster: narrow the list to these clubs' city/province, back to list view.
-      $('q').value = cl.clubs[0].city;
-      setView('list'); shown = PAGE; applyFilters();
-    };
-    el.addEventListener('click', open);
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = resolve; el.onerror = reject;
+    document.head.appendChild(el);
   });
+}
+async function loadLeaflet() {
+  if (window.L && L.markerClusterGroup) return true;
+  if (!leafletLoading) {
+    leafletLoading = (async () => {
+      await loadScript('vendor/leaflet/leaflet.js');
+      await loadScript('vendor/leaflet/leaflet.markercluster.js');
+    })();
+  }
+  try { await leafletLoading; return !!(window.L && L.markerClusterGroup); }
+  catch { leafletLoading = null; return false; }
+}
+
+function initMap() {
+  L.Icon.Default.prototype.options.imagePath = 'vendor/leaflet/images/';
+  leafletMap = L.map('map', {scrollWheelZoom: true});
+  leafletMap.fitBounds([[42, -141], [72, -52]]);  // Canada
+  let tilesLoaded = 0, tilesFailed = 0;
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+  });
+  tiles.on('tileload', () => { tilesLoaded++; $('map-fallback').hidden = true; });
+  tiles.on('tileerror', () => {
+    tilesFailed++;
+    if (!tilesLoaded && tilesFailed >= 4) $('map-fallback').hidden = false;
+  });
+  tiles.addTo(leafletMap);
+  clusterLayer = L.markerClusterGroup({showCoverageOnHover: false, maxClusterRadius: 60});
+  leafletMap.addLayer(clusterLayer);
+}
+
+function clubPopup(c) {
+  const el = document.createElement('div');
+  el.className = 'map-popup';
+  el.innerHTML = `<strong>${esc(c.name)}</strong><br>${esc(c.city)}, ${esc(c.province)}` +
+    (c.address ? `<br>${esc(c.address)}` : '') +
+    `<br><span class="muted">${esc(PRECISION_NOTE[c.coord_precision] || '')}</span><br>`;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = 'Club details';
+  btn.addEventListener('click', () => showDetail(c));
+  el.appendChild(btn);
+  return el;
+}
+
+async function renderMap() {
+  const pts = filtered.filter(c => c.lat && c.lng);
   const byPrecision = {};
   for (const c of pts) byPrecision[c.coord_precision] = (byPrecision[c.coord_precision] || 0) + 1;
   $('map-note').textContent =
@@ -257,7 +263,28 @@ function renderMap() {
     `${(byPrecision.street || 0).toLocaleString()} by street, ` +
     `${(byPrecision.city || 0).toLocaleString()} by city, ` +
     `${(byPrecision.province || 0).toLocaleString()} by province. ` +
-    'Click a marker for club details; numbered clusters open the list for that city.';
+    'Click a cluster to zoom in, a pin for club details.';
+  if (!(await loadLeaflet())) { $('map-fallback').hidden = false; return; }
+  if (!leafletMap) initMap();
+  clusterLayer.clearLayers();
+  for (const c of pts) {
+    const m = L.marker([c.lat, c.lng], {title: `${c.name}, ${c.city}`});
+    m.bindPopup(clubPopup(c));
+    clusterLayer.addLayer(m);
+  }
+  setTimeout(() => leafletMap.invalidateSize(), 50);
+  const prov = $('province').value;
+  if (centerOnUserPending && userPos) {
+    centerOnUserPending = false;
+    leafletMap.setView([userPos.lat, userPos.lng], 9);
+  } else if (prov !== lastFitProvince) {
+    lastFitProvince = prov;
+    if (prov && pts.length) {
+      leafletMap.fitBounds(L.latLngBounds(pts.map(c => [c.lat, c.lng])), {padding: [30, 30]});
+    } else if (!prov) {
+      leafletMap.fitBounds([[42, -141], [72, -52]]);
+    }
+  }
 }
 
 async function subscribe(e) {
