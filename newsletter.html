@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Sheet — newsletter signup — North American Curling Clubs</title>
+<meta name="description" content="Sign up for The Sheet, the monthly North American curling newsletter: clubs, bonspiels and learn-to-curl nights in your province or state.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <svg class="house-rings" width="92" height="92" viewBox="0 0 100 100" role="img" aria-label="Curling house rings">
+      <circle cx="50" cy="50" r="48" fill="#1463a8"/>
+      <circle cx="50" cy="50" r="34" fill="#ffffff"/>
+      <circle cx="50" cy="50" r="21" fill="#c8102e"/>
+      <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+      <circle cx="50" cy="50" r="2.4" fill="#071d33"/>
+    </svg>
+    <h1>The <span class="accent">Sheet</span></h1>
+    <p class="hero-lede">Our monthly newsletter — curling clubs, bonspiels and learn-to-curl nights in your province or state.</p>
+    <p class="hero-cta"><a class="header-link secondary" href="index.html">← Back to the club directory</a>
+    <a class="header-link secondary" href="newsletter-issue-01.html">See the first issue</a></p>
+  </div>
+</header>
+
+<main>
+  <section class="newsletter" id="newsletter" aria-labelledby="newsletter-heading">
+    <h2 id="newsletter-heading">Sign up for our newsletter</h2>
+    <p>One email a month. Tell us your province or state and we will keep it local: club news, bonspiels, rentals and equipment stores near you. No spam, unsubscribe anytime.</p>
+    <form id="subscribe-form" novalidate>
+      <label>Email <input type="email" id="sub-email" required autocomplete="email" placeholder="you@example.ca"></label>
+      <label>Province / state
+        <select id="sub-province" required><option value="">Choose…</option></select></label>
+      <label class="check consent"><input type="checkbox" id="sub-consent">
+        Yes, email me The Sheet — curling updates for my province or state. I can unsubscribe anytime.</label>
+      <label class="hp" aria-hidden="true">Leave blank <input type="text" id="sub-website" tabindex="-1" autocomplete="off"></label>
+      <button type="submit">Subscribe</button>
+      <p class="note" id="sub-status" role="status"></p>
+    </form>
+    <p class="note">Know a curler who should get this?
+      <button type="button" id="copy-link">Copy signup link</button>
+      <span id="copy-status" role="status"></span></p>
+  </section>
+
+  <section aria-labelledby="what-heading">
+    <h2 id="what-heading">What you will get</h2>
+    <ul>
+      <li>Club and bonspiel news for your province or state</li>
+      <li>New clubs, rentals and equipment stores added to the directory</li>
+      <li>Learn-to-curl nights and ways to get on the ice</li>
+    </ul>
+    <p><a href="newsletter-issue-01.html">Read the first issue</a> to see the format.</p>
+  </section>
+</main>
+
+<footer>
+  <p><a href="index.html">North American Curling Clubs directory</a> ·
+     <a href="https://www.facebook.com/profile.php?id=61597494717293" target="_blank" rel="noopener">Connect on Facebook</a></p>
+</footer>
+
+<script src="newsletter.js"></script>
+</body>
+</html>
