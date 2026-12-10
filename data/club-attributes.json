@@ -1,0 +1,45 @@
+{
+ "Calgary Curling Club|Calgary|Alberta": {
+  "learn_to_curl": true,
+  "rentals": true,
+  "sheets": 8,
+  "source": "https://clubs.curling.io/clubs/731-calgary-curling-club"
+ },
+ "Granite Curling Club|Winnipeg|Manitoba": {
+  "sheets": 9,
+  "source": "https://clubs.curling.io/clubs/467-granite-curling-club"
+ },
+ "Kelowna Curling Club|Kelowna|British Columbia": {
+  "learn_to_curl": true,
+  "rentals": true,
+  "sheets": 12,
+  "source": "https://clubs.curling.io/clubs/427-kelowna-curling-club",
+  "stick_curling": true
+ },
+ "Mayflower Curling Club|Timberlea|Nova Scotia": {
+  "learn_to_curl": true,
+  "rentals": true,
+  "sheets": 8,
+  "source": "https://mayflowercc.com/index.php/13-club-info"
+ },
+ "Saville Curling|Edmonton|Alberta": {
+  "rentals": true,
+  "sheets": 10,
+  "source": "https://www.ualberta.ca/en/saville-community-sports-centre/access-services/features-amenities.html"
+ },
+ "Toronto Cricket Skating & Curling Club|Toronto|Ontario": {
+  "sheets": 6,
+  "source": "https://torontocricketclub.com/curling"
+ },
+ "Vancouver Curling Club|Vancouver|British Columbia": {
+  "learn_to_curl": true,
+  "sheets": 8,
+  "source": "https://clubs.curling.io/clubs/1045-vancouver-curling-club"
+ },
+ "Victoria Curling Centre|Victoria|British Columbia": {
+  "rentals": true,
+  "sheets": 8,
+  "source": "https://clubs.curling.io/clubs/434-victoria-curling-club"
+ },
+ "_note": "Hand-seeded facility attributes from public sources checked 2026-12-09. Key: club name|city|province. Only values actually verified are present; absence means unknown, not 'no'."
+}

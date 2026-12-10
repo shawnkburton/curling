@@ -22,6 +22,10 @@
     });
   }
 
+  if (location.hostname.endsWith("github.io") || location.protocol === "file:") {
+    message("Live curling news opens when the full site launches at curling.boozedonkey.com.");
+    return;
+  }
   fetch("/api/news")
     .then(r => {
       if (!r.ok) throw new Error("news request failed");

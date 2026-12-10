@@ -194,3 +194,25 @@ dialog::backdrop{background:rgba(7,29,51,.55);backdrop-filter:blur(3px)}
   .create-form{padding:1.25rem}
   .stat-chips li{padding:.42rem .85rem;font-size:.88rem}
 }
+
+.note{color:var(--muted,#5b6b7a);font-size:.9rem;margin:.4rem 0}
+.badge{display:inline-block;padding:.1rem .5rem;border:1px solid var(--border,#d5dde5);border-radius:999px;font-size:.78rem;margin:.15rem .15rem .15rem 0}
+.view-toggle{display:inline-flex;border:1px solid var(--border,#d5dde5);border-radius:999px;overflow:hidden}
+.view-toggle button{border:0;background:transparent;padding:.45rem 1rem;cursor:pointer;font:inherit}
+.view-toggle button[aria-pressed="true"]{background:#c8102e;color:#fff}
+#map-wrap{margin:1rem 0}
+#map{background:linear-gradient(180deg,#eaf2f8,#f7fafc);border:1px solid var(--border,#d5dde5);border-radius:16px;padding:.5rem}
+.map-land{fill:#dbe7f0;stroke:#8fb0c9;stroke-width:1.2}
+.map-water{fill:#eaf2f8;stroke:#8fb0c9;stroke-width:1}
+.marker{cursor:pointer}
+.marker circle{fill:#c8102e;fill-opacity:.82;stroke:#fff;stroke-width:1.2}
+.marker:hover circle,.marker:focus circle{fill:#8f0b21}
+.marker text{fill:#fff;font-size:10px;font-weight:700;text-anchor:middle;pointer-events:none}
+.newsletter{margin:2rem 0;padding:1.25rem;border:1px solid var(--border,#d5dde5);border-radius:16px}
+.newsletter form{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}
+.newsletter .consent{flex-basis:100%}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-color-scheme:dark){#map{background:#12222f}.map-land{fill:#1d3547;stroke:#3d6079}.map-water{fill:#12222f;stroke:#3d6079}}
+
+.static-notice{border:1px solid #c8102e;background:rgba(200,16,46,.07);border-radius:12px;padding:1rem 1.25rem;font-weight:600}
+button:disabled{opacity:.55;cursor:not-allowed}

@@ -27,5 +27,11 @@
     "club-site-confirmed": 171,
     "association-listed": 183,
     "unverified": 14
-  }
+  },
+  "coord_precision": {
+    "city": 427,
+    "address": 426,
+    "street": 181
+  },
+  "sheets_known": 8
 }

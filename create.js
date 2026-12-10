@@ -29,6 +29,7 @@ clubName.addEventListener("input", () => {
   if (!slugTouched) {
     slugInput.value = suggestSlug(clubName.value);
     updatePreview();
+
   }
 });
 slugInput.addEventListener("input", () => {
@@ -37,6 +38,16 @@ slugInput.addEventListener("input", () => {
   updatePreview();
 });
 updatePreview();
+
+const IS_STATIC = location.hostname.endsWith("github.io") || location.protocol === "file:";
+if (IS_STATIC) {
+  const notice = $("static-notice");
+  notice.hidden = false;
+  notice.textContent = "Club-site reservations open when the full site launches at " +
+    "curling.boozedonkey.com. This preview can't accept reservations yet — please check back at launch.";
+  $("submit").disabled = true;
+  $("submit").textContent = "Reservations open at launch";
+}
 
 function lines(id) {
   return $(id).value.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -58,6 +69,11 @@ $("create-form").addEventListener("submit", async (event) => {
     bonspiels: lines("bonspiels"),
     website: $("website").value.trim(),
     phone: $("phone").value.trim(),
+    sheets: $("sheets").value ? parseInt($("sheets").value, 10) : null,
+    learn_to_curl: $("learn-to-curl").checked || null,
+    wheelchair: $("wheelchair").checked || null,
+    stick_curling: $("stick-curling").checked || null,
+    rentals: $("rentals").checked || null,
   };
   button.disabled = true;
   status.textContent = "Reserving your club site…";
@@ -69,8 +85,9 @@ $("create-form").addEventListener("submit", async (event) => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      status.textContent = "Could not create the site: " +
-        (data.error || ("server returned " + res.status));
+      status.textContent = (res.status === 404 || res.status === 405)
+        ? "Club-site reservations open when the full site launches at curling.boozedonkey.com — please check back at launch."
+        : "Could not create the site: " + (data.error || "please try again.");
       return;
     }
     status.textContent = "";
@@ -92,7 +109,7 @@ $("create-form").addEventListener("submit", async (event) => {
     slugTouched = false;
     updatePreview();
   } catch (err) {
-    status.textContent = "Network error — please try again.";
+    status.textContent = "Could not reach the server — reservations open at curling.boozedonkey.com; please try again there.";
   } finally {
     button.disabled = false;
   }

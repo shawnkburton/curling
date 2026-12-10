@@ -216,3 +216,29 @@ partner's delegation); none have been done from here.
 - [ ] `https://curling.boozedonkey.com/` and a test club subdomain load from outside the LAN.
 - [ ] Production: partner delegation for curling.com, `BASE_DOMAIN=curling.com`,
       tunnel hostnames `curling.com`, `www.curling.com`, `*.curling.com`.
+
+## Map, facility attributes & newsletter (added 2026-12-09)
+
+- **Map view**: self-contained SVG (no tiles/CDNs, works offline). Clubs are
+  plotted by street-address geocode where available, else street, else city
+  centroid, else province centroid; `coord_precision` in `data/clubs.json`
+  records which. All locations are approximate.
+- **Address geocoding**: NRCan Geolocator API (https://geolocator.api.geo.ca/),
+  Natural Resources Canada, Open Government Licence – Canada. Results cached
+  in `hidden_files/geocode-cache.json` (goal workspace, not shipped);
+  `build_data.py` merges the cache when present. City centroids in
+  `data/city-coords.json` derived from GeoNames (CC BY 4.0, geonames.org).
+- **Sheets / learn-to-curl / wheelchair / stick / rentals**: optional fields,
+  `null` = unknown (never implied "no"). Hand-seeded values with sources live
+  in `data/club-attributes.json` (checked 2026-12-09); clubs can also supply
+  them on the create form. Filters match known values only.
+- **Newsletter**: `POST /api/subscribe` {email, province, consent:true,
+  source, website(honeypot)} stores subscribers in SQLite (`subscribers`
+  table in clubsites.db) with consent timestamp; re-subscribing updates
+  province. Export: `GET /api/admin/subscribers` with `X-Admin-Token`.
+  **TODO before any mailing: add double opt-in** (confirmation email) and an
+  unsubscribe mechanism; no email is sent yet. Subscriber emails must never
+  be committed to git or included in the zip.
+- **GitHub Pages (static)**: directory, map, filters and groups work;
+  club-site reservations, newsletter signup and live news need `server.py`,
+  so those show a "opens at launch" notice instead of raw errors.

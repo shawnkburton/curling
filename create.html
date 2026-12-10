@@ -32,6 +32,7 @@
   <strong>yourclub.curling.com</strong> for production; your reserved name
   carries over.</p>
 
+  <p id="static-notice" class="static-notice" role="status" hidden></p>
   <form id="create-form" class="create-form" novalidate>
     <div class="field">
       <label for="club-name">Club name *</label>
@@ -117,6 +118,20 @@
         <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
       </div>
     </div>
+
+    <div class="controls">
+      <div class="field grow">
+        <label for="sheets">Number of sheets</label>
+        <input id="sheets" name="sheets" type="number" min="1" max="30" step="1" placeholder="e.g. 6">
+      </div>
+    </div>
+    <fieldset class="field">
+      <legend>Facilities &amp; programs (tick what you offer)</legend>
+      <label class="check"><input type="checkbox" id="learn-to-curl"> Learn-to-curl</label>
+      <label class="check"><input type="checkbox" id="wheelchair"> Wheelchair curling</label>
+      <label class="check"><input type="checkbox" id="stick-curling"> Stick curling</label>
+      <label class="check"><input type="checkbox" id="rentals"> Ice / facility rentals</label>
+    </fieldset>
 
     <button id="submit" type="submit">Reserve my club site</button>
     <p id="form-status" role="status" aria-live="polite"></p>

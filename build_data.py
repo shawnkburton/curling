@@ -21,6 +21,32 @@ FILES = HERE.parent / "files"
 CLUBS_CSV = FILES / "canada-curling-clubs.csv"
 GROUPS_CSV = FILES / "facebook-curling-groups.csv"
 DATA_DIR = HERE / "data"
+GEOCODE_CACHE = HERE.parent / "hidden_files" / "geocode-cache.json"
+CITY_COORDS = DATA_DIR / "city-coords.json"
+CLUB_ATTRIBUTES = DATA_DIR / "club-attributes.json"
+# Approximate province/territory centroids, last-resort map placement only.
+PROVINCE_CENTROIDS = {
+    "Alberta": (54.5, -115.0), "British Columbia": (54.0, -125.0),
+    "Manitoba": (54.0, -98.0), "New Brunswick": (46.6, -66.2),
+    "Newfoundland and Labrador": (52.9, -57.7), "Nova Scotia": (45.2, -63.1),
+    "Northwest Territories": (66.0, -120.0), "Nunavut": (70.0, -88.0),
+    "Ontario": (50.0, -86.0), "Prince Edward Island": (46.4, -63.3),
+    "Quebec": (53.0, -72.0), "Saskatchewan": (52.9, -106.4),
+    "Yukon": (63.5, -135.5),
+}
+ATTRIBUTE_FIELDS = ["sheets", "learn_to_curl", "wheelchair", "stick_curling", "rentals"]
+
+
+def load_json(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def geocode_key(address, city, province):
+    return " ".join(f"{address}, {city}, {province}".lower().split())
+
 
 
 def clean(v):
@@ -43,6 +69,9 @@ def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     withheld = 0
     clubs = []
+    geocodes = load_json(GEOCODE_CACHE, {})
+    city_coords = load_json(CITY_COORDS, {})
+    attributes = load_json(CLUB_ATTRIBUTES, {})
     with CLUBS_CSV.open(newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             contact_type = clean(row.get("contact_type")).lower()
@@ -52,12 +81,45 @@ def main():
                 withheld += bool(email) + bool(phone)
                 email = ""
                 phone = ""
+            name = clean(row.get("club_name"))
+            city = clean(row.get("city"))
+            province = clean(row.get("province_territory"))
+            address = clean(row.get("street_address"))
+            # Coordinates: address geocode > city centroid > province centroid.
+            lat = lng = None
+            precision = "province"
+            geo = geocodes.get(geocode_key(address, city, province)) if address else None
+            chosen = ((geo or {}).get("chosen") or (geo or {}).get("result")) if isinstance(geo, dict) else None
+            if chosen and chosen.get("lat") is not None:
+                lat, lng = chosen["lat"], chosen["lng"]
+                precision = chosen.get("precision") or "address"
+            elif f"{city}|{province}" in city_coords:
+                lat, lng = city_coords[f"{city}|{province}"]
+                precision = "city"
+            elif province in PROVINCE_CENTROIDS:
+                lat, lng = PROVINCE_CENTROIDS[province]
+            seeded = attributes.get(f"{name}|{city}|{province}", {})
+            # CSV columns win over seeded values when present.
+            def attr(field):
+                raw = clean(row.get(field))
+                if raw:
+                    if field == "sheets":
+                        try:
+                            return int(raw)
+                        except ValueError:
+                            return None
+                    return raw.lower() in ("1", "true", "yes", "y")
+                return seeded.get(field)
             clubs.append({
-                "name": clean(row.get("club_name")),
+                "name": name,
                 "entity_type": clean(row.get("entity_type")),
-                "province": clean(row.get("province_territory")),
-                "city": clean(row.get("city")),
-                "address": clean(row.get("street_address")),
+                "province": province,
+                "city": city,
+                "address": address,
+                "lat": lat,
+                "lng": lng,
+                "coord_precision": precision,
+                **{field: attr(field) for field in ATTRIBUTE_FIELDS},
                 "website": normalize_url(row.get("website")),
                 "email": email,
                 "phone": phone,
@@ -97,6 +159,8 @@ def main():
         "personal_contact_fields_withheld": withheld,
         "by_province": dict(sorted(by_province.items())),
         "by_verification": dict(collections.Counter(c["verification"] for c in clubs)),
+        "coord_precision": dict(collections.Counter(c["coord_precision"] for c in clubs)),
+        "sheets_known": sum(1 for c in clubs if c["sheets"]),
     }
 
     (DATA_DIR / "clubs.json").write_text(json.dumps(clubs, ensure_ascii=False), encoding="utf-8")

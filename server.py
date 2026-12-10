@@ -69,6 +69,8 @@ STATIC_FILES = {
     "/data/clubs.json": ("data/clubs.json", "application/json; charset=utf-8"),
     "/data/groups.json": ("data/groups.json", "application/json; charset=utf-8"),
     "/data/stats.json": ("data/stats.json", "application/json; charset=utf-8"),
+    "/data/city-coords.json": ("data/city-coords.json", "application/json; charset=utf-8"),
+    "/data/club-attributes.json": ("data/club-attributes.json", "application/json; charset=utf-8"),
 }
 
 FIELD_LIMITS = {
@@ -350,10 +352,32 @@ def db():
             phone TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'pending',
             created_at TEXT NOT NULL,
-            approved_at TEXT
+            approved_at TEXT,
+            sheets INTEGER,
+            learn_to_curl INTEGER,
+            wheelchair INTEGER,
+            stick_curling INTEGER,
+            rentals INTEGER
         )
         """
     )
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(club_sites)")}
+    for col, decl in [("sheets", "INTEGER"), ("learn_to_curl", "INTEGER"),
+                      ("wheelchair", "INTEGER"), ("stick_curling", "INTEGER"),
+                      ("rentals", "INTEGER")]:
+        if col not in cols:
+            conn.execute(f"ALTER TABLE club_sites ADD COLUMN {col} {decl}")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS subscribers (
+            email TEXT PRIMARY KEY,
+            province TEXT NOT NULL DEFAULT '',
+            consent_at TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'website'
+        )
+        """
+    )
+    conn.commit()
     return conn
 
 
@@ -379,6 +403,11 @@ def public_record(row, full=True):
             "bonspiels": json.loads(row["bonspiels_json"]),
             "website": row["website"],
             "phone": row["phone"],
+            "sheets": row["sheets"],
+            "learn_to_curl": bool(row["learn_to_curl"]) if row["learn_to_curl"] is not None else None,
+            "wheelchair": bool(row["wheelchair"]) if row["wheelchair"] is not None else None,
+            "stick_curling": bool(row["stick_curling"]) if row["stick_curling"] is not None else None,
+            "rentals": bool(row["rentals"]) if row["rentals"] is not None else None,
             "created_at": row["created_at"],
         })
     return rec
@@ -437,6 +466,21 @@ def validate_submission(data):
             "starting and ending with a letter or number"
         )
     out["slug"] = slug
+    sheets = data.get("sheets")
+    if sheets in (None, ""):
+        out["sheets"] = None
+    elif isinstance(sheets, bool) or not isinstance(sheets, int) or not (1 <= sheets <= 30):
+        raise ValueError("sheets must be a whole number between 1 and 30")
+    else:
+        out["sheets"] = sheets
+    for field in ("learn_to_curl", "wheelchair", "stick_curling", "rentals"):
+        value = data.get(field)
+        if value is None:
+            out[field] = None
+        elif isinstance(value, bool):
+            out[field] = value
+        else:
+            raise ValueError(f"{field} must be true, false or omitted")
     out["leagues"] = clean_list(data.get("leagues"), "leagues")
     out["bonspiels"] = clean_list(data.get("bonspiels"), "bonspiels")
     return out
@@ -468,6 +512,16 @@ def render_club_page(row):
         contact_bits.append(
             f'<li>Website: <a href="{esc(row["website"])}" rel="noopener noreferrer">{esc(row["website"])}</a></li>'
         )
+    facility_bits = []
+    if row["sheets"]:
+        facility_bits.append(f"{row['sheets']} sheets")
+    for col, label in [("learn_to_curl", "Learn-to-curl"), ("wheelchair", "Wheelchair curling"),
+                       ("stick_curling", "Stick curling"), ("rentals", "Ice / facility rentals")]:
+        if row[col]:
+            facility_bits.append(label)
+    facilities = ""
+    if facility_bits:
+        facilities = "<section><h2>Facilities</h2><p>" + esc(" · ".join(facility_bits)) + "</p></section>"
     contact = ""
     if contact_bits:
         contact = "<section><h2>Contact</h2><ul>" + "".join(contact_bits) + "</ul></section>"
@@ -496,6 +550,7 @@ def render_club_page(row):
   {about}
   {list_section('Leagues', leagues)}
   {list_section('Bonspiels', bonspiels)}
+  {facilities}
   {contact}
 </main>
 <footer>
@@ -646,6 +701,9 @@ class Handler(BaseHTTPRequestHandler):
                     else:
                         self.serve_club(slug_host)
                     return
+                if path == "/api/admin/subscribers":
+                    self.list_subscribers()
+                    return
                 if path == "/api/news":
                     self.send_json(200, get_news())
                     return
@@ -684,6 +742,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/club-sites":
                     self.create_site()
                     return
+                if path == "/api/subscribe":
+                    self.subscribe()
+                    return
                 if path == "/api/admin/approve":
                     self.approve_site()
                     return
@@ -705,13 +766,17 @@ class Handler(BaseHTTPRequestHandler):
                 """INSERT INTO club_sites
                    (slug, club_name, city, province, contact_email, tagline,
                     about, leagues_json, bonspiels_json, website, phone,
+                    sheets, learn_to_curl, wheelchair, stick_curling, rentals,
                     status, created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?)""",
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',?)""",
                 (data["slug"], data["club_name"], data["city"],
                  data["province"], data["contact_email"], data["tagline"],
                  data["about"], json.dumps(data["leagues"]),
                  json.dumps(data["bonspiels"]), data["website"],
-                 data["phone"], now),
+                 data["phone"], data["sheets"],
+                 *(None if data[f] is None else int(data[f]) for f in
+                   ("learn_to_curl", "wheelchair", "stick_curling", "rentals")),
+                 now),
             )
             conn.commit()
         except sqlite3.IntegrityError:
@@ -726,6 +791,59 @@ class Handler(BaseHTTPRequestHandler):
             "url": club_url(data["slug"]),
             "message": "Club site created and pending approval.",
         })
+
+    def subscribe(self):
+        data = self.read_json()
+        if not isinstance(data, dict):
+            raise ValueError("JSON object required")
+        if str(data.get("website") or "").strip():
+            # Honeypot filled: look successful, store nothing.
+            self.send_json(200, {"ok": True})
+            return
+        email = str(data.get("email") or "").strip().lower()
+        province = str(data.get("province") or "").strip()
+        if len(email) > 254 or not EMAIL_RE.match(email):
+            raise ValueError("a valid email is required")
+        if not province or len(province) > 60:
+            raise ValueError("province is required")
+        if data.get("consent") is not True:
+            raise ValueError("consent is required")
+        source = str(data.get("source") or "website").strip()[:60] or "website"
+        now = datetime.now(timezone.utc).isoformat()
+        conn = db()
+        try:
+            conn.execute(
+                """INSERT INTO subscribers (email, province, consent_at, source)
+                   VALUES (?,?,?,?)
+                   ON CONFLICT(email) DO UPDATE SET
+                     province=excluded.province,
+                     consent_at=excluded.consent_at,
+                     source=excluded.source""",
+                (email, province, now, source))
+            conn.commit()
+        finally:
+            conn.close()
+        self.send_json(200, {"ok": True, "email": email, "province": province})
+
+    def list_subscribers(self):
+        if not ADMIN_TOKEN:
+            self.send_json(503, {"error": "admin endpoints are disabled"})
+            return
+        supplied = self.headers.get("X-Admin-Token") or ""
+        if not hmac.compare_digest(
+            hashlib.sha256(supplied.encode()).digest(),
+            hashlib.sha256(ADMIN_TOKEN.encode()).digest(),
+        ):
+            self.send_json(401, {"error": "invalid admin token"})
+            return
+        conn = db()
+        try:
+            rows = conn.execute(
+                "SELECT email, province, consent_at, source FROM subscribers "
+                "ORDER BY consent_at").fetchall()
+        finally:
+            conn.close()
+        self.send_json(200, {"count": len(rows), "subscribers": [dict(r) for r in rows]})
 
     def approve_site(self):
         if not ADMIN_TOKEN:

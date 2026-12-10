@@ -25,7 +25,7 @@
       <li><strong>13</strong> provinces &amp; territories</li>
       <li><strong>57</strong> Facebook groups</li>
     </ul>
-    <p class="hero-cta"><a class="header-link" href="create.html">Create your club site — yourclub.curling.com</a></p>
+    <p class="hero-cta"><a class="header-link" href="create.html">Create your club site — yourclub.curling.com</a> <a class="header-link secondary fb-link" href="https://www.facebook.com/profile.php?id=61597494717293" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg> Connect on Facebook</a></p>
   </div>
 </header>
 
@@ -55,11 +55,45 @@
       <label><input type="checkbox" id="has-website"> Has website</label>
       <label><input type="checkbox" id="has-email"> Has email</label>
       <label><input type="checkbox" id="has-phone"> Has phone</label>
+      <label>Min. sheets
+        <select id="min-sheets"><option value="">Any</option><option value="4">4+</option>
+        <option value="6">6+</option><option value="8">8+</option><option value="10">10+</option></select>
+      </label>
+      <label><input type="checkbox" id="attr-learn"> Learn-to-curl</label>
+      <label><input type="checkbox" id="attr-wheelchair"> Wheelchair</label>
+      <label><input type="checkbox" id="attr-stick"> Stick curling</label>
+      <label><input type="checkbox" id="attr-rentals"> Rentals</label>
+      <button type="button" id="near-me">Near me</button>
+      <span class="view-toggle" role="group" aria-label="Directory view">
+        <button type="button" id="view-list" aria-pressed="true">List</button>
+        <button type="button" id="view-map" aria-pressed="false">Map</button>
+      </span>
     </div>
+    </div>
+    <p class="note" id="sheets-note">Sheets &amp; facility details are being collected — shown where known.</p>
+    <p class="note" id="near-me-status" role="status"></p>
+    <div id="map-wrap" hidden>
+      <div id="map" aria-label="Map of Canada with curling club locations"></div>
+      <p class="note" id="map-note">Approximate locations: plotted by street address where known, otherwise by city.</p>
     </div>
     <p id="result-count" role="status" aria-live="polite"></p>
     <div id="results" class="grid"></div>
     <button id="show-more" type="button" hidden>Show more clubs</button>
+  </section>
+
+  <section class="newsletter" aria-labelledby="newsletter-heading">
+    <h2 id="newsletter-heading">Curling in your province</h2>
+    <p>Occasional updates on clubs, bonspiels and learn-to-curl nights near you. No spam, unsubscribe anytime.</p>
+    <form id="subscribe-form" novalidate>
+      <label>Email <input type="email" id="sub-email" required autocomplete="email" placeholder="you@example.ca"></label>
+      <label>Province / territory
+        <select id="sub-province" required><option value="">Choose…</option></select></label>
+      <label class="check consent"><input type="checkbox" id="sub-consent">
+        Yes, email me curling updates for my province. I can unsubscribe anytime.</label>
+      <label class="hp" aria-hidden="true">Leave blank <input type="text" id="sub-website" tabindex="-1" autocomplete="off"></label>
+      <button type="submit">Subscribe</button>
+      <p class="note" id="sub-status" role="status"></p>
+    </form>
   </section>
 
   <section aria-labelledby="news-heading">
@@ -83,6 +117,7 @@
 <footer>
   <p>Listings are compiled from public directories and association listings and may be out of date or incomplete. Personal contact details are never published here.</p>
   <p>Club listed incorrectly, or want a correction or removal? <a href="mailto:corrections@example.com">Request a correction</a> (placeholder — update before launch).</p>
+  <p><a class="header-link secondary fb-link" href="https://www.facebook.com/profile.php?id=61597494717293" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg> Connect on Facebook</a></p>
   <p id="generated" class="muted"></p>
 </footer>
 
