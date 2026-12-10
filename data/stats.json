@@ -177,5 +177,11 @@
     "club_pro_shop": 4,
     "specialist": 21,
     "general": 4
+  },
+  "bonspiel_count": 437,
+  "bonspiels_with_coords": 383,
+  "bonspiels_by_country": {
+    "Canada": 246,
+    "USA": 191
   }
 }

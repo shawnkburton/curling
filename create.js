@@ -53,6 +53,72 @@ function lines(id) {
   return $(id).value.split("\n").map((s) => s.trim()).filter(Boolean);
 }
 
+// "Copy our existing website": server extracts plain text from the
+// club's public site; values are applied with .value / textContent
+// only (never innerHTML), so imported markup cannot inject anything.
+$("import-button").addEventListener("click", async () => {
+  const status = $("import-status");
+  const button = $("import-button");
+  const url = $("import-url").value.trim();
+  if (IS_STATIC) {
+    status.textContent = "Website import opens when the full site launches at " +
+      "curling.boozedonkey.com — you can still fill in the form manually below.";
+    return;
+  }
+  if (!url) {
+    status.textContent = "Enter your existing website URL first.";
+    return;
+  }
+  if (!$("import-rights").checked) {
+    status.textContent = "Please confirm this is your club's website and " +
+      "you have rights to reuse its content.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Importing from your website…";
+  try {
+    const res = await fetch("/api/import-website", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, rights_confirmed: true }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      status.textContent = (res.status === 404 || res.status === 405)
+        ? "Website import opens when the full site launches at curling.boozedonkey.com — you can still fill in the form manually below."
+        : "Could not import: " + (data.error || "please check the URL and try again.");
+      return;
+    }
+    const setIf = (id, value) => { if (value) $(id).value = value; };
+    if (!clubName.value.trim() && data.club_name) {
+      clubName.value = data.club_name;
+      if (!slugTouched) {
+        slugInput.value = suggestSlug(clubName.value);
+        updatePreview();
+      }
+    }
+    setIf("tagline", data.tagline);
+    setIf("about", data.about);
+    if (Array.isArray(data.leagues) && data.leagues.length)
+      $("leagues").value = data.leagues.join("\n");
+    if (Array.isArray(data.bonspiels) && data.bonspiels.length)
+      $("bonspiels").value = data.bonspiels.join("\n");
+    setIf("contact-email", data.contact_email);
+    setIf("phone", data.phone);
+    setIf("website", data.website);
+    setIf("image-url", data.image_url);
+    const pages = Array.isArray(data.pages_fetched) ? data.pages_fetched.length : 1;
+    status.textContent = "Imported from " + (data.source_url || url) +
+      " (" + pages + " page" + (pages === 1 ? "" : "s") +
+      "). Please review and edit everything below before submitting.";
+  } catch (err) {
+    status.textContent = "Could not reach the server — website import opens " +
+      "at curling.boozedonkey.com; you can still fill in the form manually below.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $("create-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const status = $("form-status");
@@ -68,6 +134,7 @@ $("create-form").addEventListener("submit", async (event) => {
     leagues: lines("leagues"),
     bonspiels: lines("bonspiels"),
     website: $("website").value.trim(),
+    image_url: $("image-url").value.trim(),
     phone: $("phone").value.trim(),
     sheets: $("sheets").value ? parseInt($("sheets").value, 10) : null,
     learn_to_curl: $("learn-to-curl").checked || null,

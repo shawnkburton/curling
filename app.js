@@ -1,22 +1,25 @@
 "use strict";
 const PAGE = 60;
-let clubs = [], groups = [], stores = [], stats = null, shown = PAGE, filtered = [], filteredStores = [], view = 'list', userPos = null;
+let clubs = [], groups = [], stores = [], bonspiels = [], stats = null, shown = PAGE, filtered = [], filteredStores = [], filteredBonspiels = [], bonspielShown = PAGE, view = 'list', userPos = null;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 async function load() {
-  const [c, g, s, st] = await Promise.all([
+  const [c, g, s, st, bs] = await Promise.all([
     fetch("data/clubs.json").then(r => r.json()),
     fetch("data/groups.json").then(r => r.json()),
     fetch("data/stats.json").then(r => r.json()),
     fetch("data/stores.json").then(r => r.json()).catch(() => []),
+    fetch("data/bonspiels.json").then(r => r.ok ? r.json() : []).catch(() => []),
   ]);
-  clubs = c; groups = g; stats = s; stores = st;
+  clubs = c; groups = g; stats = s; stores = st; bonspiels = bs;
   $("tagline").textContent = `${stats.club_count.toLocaleString()} curling clubs and facilities across North America`;
   const statClubs = $("stat-clubs"); if (statClubs) statClubs.textContent = stats.club_count.toLocaleString();
   if ($("stat-stores") && stats.store_count) $("stat-stores").textContent = stats.store_count.toLocaleString();
   if ($("stat-rentals") && stats.rentals_confirmed) $("stat-rentals").textContent = stats.rentals_confirmed.toLocaleString();
+  if ($("stat-bonspiels")) $("stat-bonspiels").textContent =
+    (stats.bonspiel_count ?? bonspiels.length).toLocaleString();
   $("generated").textContent = `Data generated ${stats.generated}.`;
   const countrySel = $("country");
   for (const country of ["Canada", "USA", "Mexico"]) {
@@ -26,6 +29,9 @@ async function load() {
     countrySel.appendChild(o);
   }
   populateProvinces();
+  populateBonspielFilters();
+  renderBonspiels();
+  updateTravelLink();
   renderProvinceStats();
   renderGroups();
   const known = clubs.filter(c => c.sheets).length;
@@ -167,8 +173,151 @@ function showDetail(c) {
     ["Source", c.source_url ? `<a href="${esc(c.source_url)}" target="_blank" rel="noopener">${esc(c.source_name || "Source")}</a>` : esc(c.source_name)],
   ].filter(([, v]) => v);
   $("detail-body").innerHTML = `<h2 id="detail-title">${esc(c.name)}</h2><dl>` +
-    rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") + `</dl>`;
+    rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") + `</dl>` +
+    `<p class="travel-prompt">Travelling here? <a href="${FB_PAGE_URL}" target="_blank" rel="noopener">Connect on Facebook before you travel</a> to ask about spare spots and drop-in games.</p>`;
   $("detail").showModal();
+}
+
+// ---------- Bonspiels, travelling, accommodation ----------
+// Booking.com links are plain search links (no affiliate ID yet).
+// Affiliate placeholder: once a Booking.com affiliate account exists,
+// add its aid parameter in bookingUrl() below — nowhere else.
+const FB_PAGE_URL = "https://www.facebook.com/profile.php?id=61597494717293";
+const MONTHS = ["January","February","March","April","May","June","July",
+  "August","September","October","November","December"];
+
+function isoDatePlusDays(iso, days) {
+  const d = new Date(iso + "T00:00:00Z");
+  if (isNaN(d)) return "";
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function isIsoDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || "") && !isNaN(new Date(v + "T00:00:00Z")); }
+
+// https://www.booking.com/searchresults.html?ss=<city, province/state>
+//   &checkin=YYYY-MM-DD&checkout=YYYY-MM-DD  (dates only when known)
+function bookingUrl(city, province, checkin, checkout) {
+  const params = new URLSearchParams();
+  const ss = [city, province].filter(Boolean).join(", ");
+  if (ss) params.set("ss", ss);
+  if (isIsoDate(checkin) && isIsoDate(checkout) && checkout > checkin) {
+    params.set("checkin", checkin);
+    params.set("checkout", checkout);
+  }
+  const qs = params.toString();
+  return "https://www.booking.com/searchresults.html" + (qs ? "?" + qs : "");
+}
+function bonspielBookingUrl(b) {
+  let checkin = "", checkout = "";
+  if (isIsoDate(b.start_date)) {
+    checkin = b.start_date;
+    checkout = (isIsoDate(b.end_date) && b.end_date > b.start_date)
+      ? b.end_date : isoDatePlusDays(b.start_date, 1);
+  }
+  return bookingUrl(b.city, b.province, checkin, checkout);
+}
+function formatBonspielWhen(b) {
+  const fmt = iso => {
+    const d = new Date(iso + "T00:00:00Z");
+    return `${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  };
+  if (isIsoDate(b.start_date)) {
+    return (isIsoDate(b.end_date) && b.end_date > b.start_date)
+      ? `${fmt(b.start_date)} – ${fmt(b.end_date)}` : fmt(b.start_date);
+  }
+  if (b.recurring_month) return `Usually in ${b.recurring_month} (confirm dates with the host)`;
+  return "Dates to be confirmed with the host";
+}
+
+function populateBonspielFilters() {
+  const fill = (id, values, allLabel) => {
+    const sel = $(id), current = sel.value;
+    sel.innerHTML = `<option value="">${allLabel}</option>`;
+    for (const v of values) {
+      const o = document.createElement("option");
+      o.value = v; o.textContent = v; sel.appendChild(o);
+    }
+    if (values.includes(current)) sel.value = current;
+  };
+  const countries = [...new Set(bonspiels.map(b => b.country).filter(Boolean))].sort();
+  fill("b-country", countries, "All countries");
+  const country = $("b-country").value;
+  const provinces = [...new Set(bonspiels
+    .filter(b => !country || b.country === country)
+    .map(b => b.province).filter(Boolean))].sort();
+  fill("b-province", provinces, "All provinces / states");
+  const categories = [...new Set(bonspiels.map(b => b.category).filter(Boolean))].sort();
+  fill("b-category", categories, "All categories");
+}
+
+function bonspielMatchesListFilters(b) {
+  const q = $("b-q").value.trim().toLowerCase();
+  const country = $("b-country").value, prov = $("b-province").value;
+  const category = $("b-category").value, month = parseInt($("b-month").value, 10) || 0;
+  return (!country || b.country === country) &&
+    (!prov || b.province === prov) &&
+    (!category || b.category === category) &&
+    (!month || b.month === month) &&
+    (!q || [b.name, b.host_club, b.city, b.category].join(" ").toLowerCase().includes(q));
+}
+function bonspielsForMap() {
+  // Map pins respect the main country/province filter as well as the
+  // bonspiel list filters.
+  const country = $("country").value, prov = $("province").value;
+  return bonspiels.filter(b => b.lat && b.lng &&
+    (!country || b.country === country) &&
+    (!prov || b.province === prov) &&
+    bonspielMatchesListFilters(b));
+}
+
+function renderBonspiels() {
+  filteredBonspiels = bonspiels.filter(bonspielMatchesListFilters);
+  const note = $("bonspiels-note");
+  note.textContent = bonspiels.length
+    ? `${bonspiels.length.toLocaleString()} bonspiels compiled from public listings so far — coverage is partial, not a census. Always confirm dates, fees and entry details with the host club.`
+    : "Bonspiel listings are being compiled from public sources — none are listed yet, and coverage will be partial, not a census. Check the Facebook groups below for upcoming bonspiels in the meantime.";
+  $("bonspiel-count").textContent = bonspiels.length
+    ? `${filteredBonspiels.length.toLocaleString()} bonspiel${filteredBonspiels.length === 1 ? "" : "s"} found`
+    : "";
+  const slice = filteredBonspiels.slice(0, bonspielShown);
+  $("bonspiel-results").innerHTML = slice.map(b => {
+    const place = [b.city, b.province, b.country].filter(Boolean).join(", ");
+    const links = [];
+    if (b.website_url) links.push(`<a href="${esc(b.website_url)}" target="_blank" rel="noopener">Registration / event site</a>`);
+    if (b.source_url && b.source_url !== b.website_url)
+      links.push(`<a href="${esc(b.source_url)}" target="_blank" rel="noopener">Source listing</a>`);
+    links.push(`<a href="${esc(bonspielBookingUrl(b))}" target="_blank" rel="noopener">Find accommodation</a>`);
+    links.push(`<a href="${FB_PAGE_URL}" target="_blank" rel="noopener">Connect on Facebook before you travel</a>`);
+    return `<article class="card bonspiel-card">
+      <h3>${esc(b.name)}</h3>
+      <p>${esc(place)}</p>
+      ${b.host_club ? `<p class="muted">Host: ${esc(b.host_club)}</p>` : ""}
+      <p>${esc(formatBonspielWhen(b))}</p>
+      ${b.entry_fee ? `<p class="muted">Entry fee: ${esc(b.entry_fee)}</p>` : ""}
+      ${b.category ? `<div class="badges"><span class="badge">${esc(b.category)}</span></div>` : ""}
+      <p class="card-links">${links.join(" · ")}</p>
+    </article>`;
+  }).join("") || (bonspiels.length
+    ? `<p class="muted">No bonspiels match those filters.</p>` : "");
+  $("bonspiel-more").hidden = bonspielShown >= filteredBonspiels.length;
+}
+
+function updateTravelLink() {
+  const city = $("travel-city").value.trim();
+  const province = $("travel-province").value.trim();
+  const checkin = $("travel-checkin").value;
+  const checkout = $("travel-checkout").value;
+  const status = $("travel-status");
+  if ((checkin && !checkout) || (!checkin && checkout)) {
+    status.textContent = "Pick both check-in and check-out dates, or neither.";
+  } else if (checkin && checkout && checkout <= checkin) {
+    status.textContent = "Check-out must be after check-in — dates left off the search link.";
+  } else {
+    status.textContent = city
+      ? "Opens Booking.com search results in a new tab."
+      : "Enter a city to search accommodation there.";
+  }
+  $("travel-booking-link").href = bookingUrl(city, province, checkin, checkout);
 }
 
 function renderProvinceStats() {
@@ -200,9 +349,21 @@ function renderGroups() {
 
 $("country").addEventListener("input", () => { populateProvinces(); applyFilters(); });
 for (const id of ["q", "province", "sort", "has-website", "has-email", "has-phone",
-                  "min-sheets", "attr-learn", "attr-wheelchair", "attr-stick", "attr-rentals", "layer-clubs", "layer-stores"])
+                  "min-sheets", "attr-learn", "attr-wheelchair", "attr-stick", "attr-rentals", "layer-clubs", "layer-stores", "layer-bonspiels"])
   $(id).addEventListener("input", applyFilters);
 $("show-more").addEventListener("click", () => { shown += PAGE; renderResults(); });
+for (const id of ["b-q", "b-province", "b-category", "b-month"])
+  $(id).addEventListener("input", () => {
+    bonspielShown = PAGE; renderBonspiels();
+    if (view === "map") renderMap();
+  });
+$("b-country").addEventListener("input", () => {
+  populateBonspielFilters(); bonspielShown = PAGE; renderBonspiels();
+  if (view === "map") renderMap();
+});
+$("bonspiel-more").addEventListener("click", () => { bonspielShown += PAGE; renderBonspiels(); });
+for (const id of ["travel-city", "travel-province", "travel-checkin", "travel-checkout"])
+  $(id).addEventListener("input", updateTravelLink);
 $("detail-close").addEventListener("click", () => $("detail").close());
 
 load().catch(err => { $("tagline").textContent = "Could not load directory data."; console.error(err); });
@@ -255,7 +416,7 @@ function setView(v) {
 // Interactive map: Leaflet (vendored) + OpenStreetMap tiles, lazy-loaded
 // only when Map view is first opened. Tiles are fetched by the browser for
 // normal browsing only; nothing is bulk-downloaded.
-let leafletMap = null, clusterLayer = null, storeLayer = null, userMarker = null;
+let leafletMap = null, clusterLayer = null, storeLayer = null, bonspielLayer = null, userMarker = null;
 let leafletLoading = null, lastFitProvince = null, centerOnUserPending = false;
 const PRECISION_NOTE = {address: "Plotted by street address (approx.)",
   street: "Plotted by street (approx.)", city: "Plotted by city (approx.)",
@@ -298,6 +459,7 @@ function initMap() {
   clusterLayer = L.markerClusterGroup({showCoverageOnHover: false, maxClusterRadius: 60});
   leafletMap.addLayer(clusterLayer);
   storeLayer = L.layerGroup(); leafletMap.addLayer(storeLayer);
+  bonspielLayer = L.layerGroup(); leafletMap.addLayer(bonspielLayer);
 }
 
 function clubPopup(c) {
@@ -317,8 +479,9 @@ async function renderMap() {
   const pts = filtered.filter(c => c.lat && c.lng);
   const byPrecision = {};
   for (const c of pts) byPrecision[c.coord_precision] = (byPrecision[c.coord_precision] || 0) + 1;
+  const bonspielPts = $('layer-bonspiels').checked ? bonspielsForMap() : [];
   $('map-note').textContent =
-    `Approximate locations for ${($('layer-clubs').checked ? pts.length : 0).toLocaleString()} clubs and ${($('layer-stores').checked ? filteredStores.filter(s=>s.lat).length : 0).toLocaleString()} equipment stores: ` +
+    `Approximate locations for ${($('layer-clubs').checked ? pts.length : 0).toLocaleString()} clubs, ${($('layer-stores').checked ? filteredStores.filter(s=>s.lat).length : 0).toLocaleString()} equipment stores and ${bonspielPts.length.toLocaleString()} bonspiel hosts: ` +
     `${(byPrecision.address || 0).toLocaleString()} by street address, ` +
     `${(byPrecision.street || 0).toLocaleString()} by street, ` +
     `${(byPrecision.city || 0).toLocaleString()} by city, ` +
@@ -326,7 +489,7 @@ async function renderMap() {
     'Click a cluster to zoom in, a pin for club details.';
   if (!(await loadLeaflet())) { $('map-fallback').hidden = false; return; }
   if (!leafletMap) initMap();
-  clusterLayer.clearLayers(); storeLayer.clearLayers();
+  clusterLayer.clearLayers(); storeLayer.clearLayers(); bonspielLayer.clearLayers();
   const showClubs = $('layer-clubs').checked, showStores = $('layer-stores').checked;
   const storePts = showStores ? filteredStores.filter(s => s.lat && s.lng) : [];
   for (const s of storePts) {
@@ -336,6 +499,16 @@ async function renderMap() {
       (s.phone ? `<br>${esc(s.phone)}` : '') +
       (s.website ? `<br><a href="${esc(s.website)}" target="_blank" rel="noopener">Website</a>` : ''));
     storeLayer.addLayer(m);
+  }
+  for (const b of bonspielPts) {
+    const icon = L.divIcon({className: 'bonspiel-pin', html: '<span style="background:#7b2d8b;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.4)">\u2605</span>', iconSize: [24,24], iconAnchor: [12,12]});
+    const m = L.marker([b.lat, b.lng], {icon, title: `${b.name}, ${b.city}`});
+    m.bindPopup(`<strong>${esc(b.name)}</strong><br>${esc([b.host_club, b.city, b.province].filter(Boolean).join(', '))}` +
+      `<br>${esc(formatBonspielWhen(b))}` +
+      (b.website_url ? `<br><a href="${esc(b.website_url)}" target="_blank" rel="noopener">Registration / event site</a>` : '') +
+      `<br><a href="${esc(bonspielBookingUrl(b))}" target="_blank" rel="noopener">Find accommodation</a>` +
+      `<br><a href="${FB_PAGE_URL}" target="_blank" rel="noopener">Connect on Facebook before you travel</a>`);
+    bonspielLayer.addLayer(m);
   }
   for (const c of (showClubs ? pts : [])) {
     const m = L.marker([c.lat, c.lng], {title: `${c.name}, ${c.city}`});
@@ -351,8 +524,9 @@ async function renderMap() {
     leafletMap.setView([userPos.lat, userPos.lng], 9);
   } else if (fitKey !== lastFitProvince) {
     lastFitProvince = fitKey;
-    if ((prov || country) && pts.length) {
-      leafletMap.fitBounds(L.latLngBounds(pts.map(c => [c.lat, c.lng])), {padding: [30, 30]});
+    const fitPts = (showClubs ? pts : []).concat(bonspielPts);
+    if ((prov || country) && fitPts.length) {
+      leafletMap.fitBounds(L.latLngBounds(fitPts.map(c => [c.lat, c.lng])), {padding: [30, 30]});
     } else if (!prov && !country) {
       leafletMap.fitBounds([[14, -168], [72, -52]]);
     }

@@ -84,6 +84,7 @@ API summary:
 | Endpoint | Description |
 |---|---|
 | `POST /api/club-sites` | Create a club site (JSON); returns 201 + reserved URL + `pending` status |
+| `POST /api/import-website` | `{url, rights_confirmed:true}` — extract plain text from the club's public site to prefill the create form (SSRF-hardened; stores nothing) |
 | `GET /api/club-sites` | List approved club sites |
 | `GET /api/club-sites/<slug>` | Approved site record (pending sites return status only) |
 | `POST /api/admin/approve` | Approve a site; requires `X-Admin-Token` header matching `ADMIN_TOKEN` |
@@ -248,3 +249,46 @@ partner's delegation); none have been done from here.
 - **GitHub Pages (static)**: directory, map, filters and groups work;
   club-site reservations, newsletter signup and live news need `server.py`,
   so those show a "opens at launch" notice instead of raw errors.
+
+## Bonspiels, travelling, accommodation & website import (added 2026-12-09)
+
+- **Bonspiels**: `build_data.py` ingests `../files/bonspiels.csv` when
+  present (empty-safe: writes `data/bonspiels.json` as `[]` and
+  `bonspiel_count: 0` when absent) into `data/bonspiels.json` +
+  `stats.json` (`bonspiel_count`, `bonspiels_with_coords`,
+  `bonspiels_by_country`). Coordinates come from the matching directory
+  club (host + city, then unique host name, then host-as-town), else the
+  `data/city-coords.json` city centroid, else `null`. The CSV `notes`
+  column is never published. UI: filterable list (search, country,
+  province/state, category, month) and a purple ★ map layer that also
+  follows the main country/province filter. Coverage is partial — the
+  section says so and entries link to their source listing.
+- **Travelling / Facebook**: "Travelling? Connect with clubs on
+  Facebook" section links the Canadian Curling Clubs Page, the
+  "Bonspiels around the world!" group, and the 57-groups section;
+  club detail dialogs and bonspiel entries carry a "Connect on
+  Facebook before you travel" prompt. Links/copy only.
+- **Accommodation**: each bonspiel entry and the travelling-section
+  search box link to Booking.com search results
+  (`searchresults.html?ss=<city, province/state>` plus
+  `checkin`/`checkout` only when dates are known; checkout is the end
+  date, or start + 1 day). New tab, `rel=noopener`, no affiliate ID
+  yet — see the affiliate placeholder comment in `app.js`
+  (`bookingUrl()` is the only place an `aid` would be added).
+- **Copy our existing website** (`create.html`): with the
+  rights-confirmation checkbox ticked, `POST /api/import-website`
+  fetches the club's public homepage plus up to 3 obvious same-domain
+  about/leagues/bonspiels pages and returns extracted plain text
+  (title, meta description, headings, main paragraphs, contact
+  email/phone, logo/hero image URL) to prefill the form for
+  review/edit; an "Imported from <url>" attribution note is appended
+  to About. Nothing is stored or mirrored. SSRF defences: http/https
+  only, no URL credentials, standard ports only, localhost/private/
+  loopback/link-local/reserved/CGNAT/multicast addresses rejected,
+  DNS answers all checked and the connection pinned to a validated
+  IP, redirects (max 3) re-validated, ~8s timeout, ~1.5MB cap, HTML
+  content-types only, per-client rate limit (20/10 min). Imported
+  values are applied via `.value`/`textContent` only. On GitHub Pages
+  the import button shows the launch notice; manual fields still work.
+  An optional logo/hero `image_url` field is stored with the club
+  site and shown (https only) once approved.

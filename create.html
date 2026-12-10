@@ -34,6 +34,25 @@
 
   <p id="static-notice" class="static-notice" role="status" hidden></p>
   <form id="create-form" class="create-form" novalidate>
+    <fieldset class="field import-box">
+      <legend>Copy our existing website</legend>
+      <p class="muted">Already have a club website? Import its public homepage
+      (plus obvious about / leagues / bonspiels pages) to prefill this form.
+      Nothing is published by importing — review and edit everything below
+      before you submit.</p>
+      <div class="field">
+        <label for="import-url">Existing website URL</label>
+        <input id="import-url" type="url" maxlength="2048"
+               placeholder="https://yourclub.example.ca" autocomplete="url">
+      </div>
+      <label class="check">
+        <input type="checkbox" id="import-rights">
+        This is our club's website and we have rights to reuse its content
+      </label>
+      <button id="import-button" type="button">Import from our website</button>
+      <p id="import-status" role="status" aria-live="polite"></p>
+    </fieldset>
+
     <div class="field">
       <label for="club-name">Club name *</label>
       <input id="club-name" name="club_name" type="text" maxlength="120" required
@@ -175,6 +194,13 @@
         <label for="phone">Phone</label>
         <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
       </div>
+    </div>
+
+    <div class="field">
+      <label for="image-url">Logo / hero image URL</label>
+      <input id="image-url" name="image_url" type="url" maxlength="500"
+             placeholder="https://…/logo.png" autocomplete="url">
+      <p class="muted">Optional. Shown on your club site once approved (https images only).</p>
     </div>
 
     <div class="controls">

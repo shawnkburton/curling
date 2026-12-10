@@ -24,20 +24,26 @@ Environment:
 import hashlib
 import hmac
 import html
+import http.client
+import ipaddress
 import json
 import os
 import re
+import socket
 import sqlite3
+import ssl
 import threading
 import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import deque
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parent
 BASE_DOMAIN = os.environ.get("BASE_DOMAIN", "curling.boozedonkey.com").strip().lower().strip(".")
@@ -72,6 +78,7 @@ STATIC_FILES = {
     "/data/clubs.json": ("data/clubs.json", "application/json; charset=utf-8"),
     "/data/groups.json": ("data/groups.json", "application/json; charset=utf-8"),
     "/data/stores.json": ("data/stores.json", "application/json; charset=utf-8"),
+    "/data/bonspiels.json": ("data/bonspiels.json", "application/json; charset=utf-8"),
     "/data/stats.json": ("data/stats.json", "application/json; charset=utf-8"),
     "/data/city-coords.json": ("data/city-coords.json", "application/json; charset=utf-8"),
     "/data/club-attributes.json": ("data/club-attributes.json", "application/json; charset=utf-8"),
@@ -90,6 +97,7 @@ STATIC_FILES = {
 FIELD_LIMITS = {
     "club_name": 120, "city": 80, "province": 60, "contact_email": 254,
     "tagline": 160, "about": 4000, "website": 300, "phone": 40,
+    "image_url": 500,
 }
 
 # ---------------------------------------------------------------------------
@@ -347,6 +355,546 @@ def get_news(now=None):
         return _public_news([], now, stale=True)
 
 
+# ---------------------------------------------------------------------------
+# "Copy our existing website" import (POST /api/import-website)
+#
+# Prefill-and-review only: fetches the club's public homepage plus up to
+# three obvious same-domain pages (about / leagues / bonspiels), extracts
+# plain text, and returns it as JSON for the create form. Nothing is
+# stored, mirrored, or published by importing.
+#
+# SSRF defences (all mandatory, applied to the first URL and every
+# redirect hop): http/https only, no URL credentials, standard ports
+# only, localhost / *.localhost / *.local / *.internal hostnames
+# rejected, DNS resolved and *every* A/AAAA answer must be a global
+# unicast address (private, loopback, link-local incl. cloud metadata,
+# CGNAT, multicast, reserved, unspecified and IPv4-mapped/6to4/Teredo
+# embeddings of those are rejected), then the TCP connection is pinned
+# to a validated IP (Host header / TLS SNI + certificate hostname still
+# use the original hostname) so DNS cannot rebind between check and
+# connect. Max 3 redirects, ~8s timeout per page, ~1.5MB response cap,
+# HTML content-types only, plus a per-client rate limit in the handler.
+# ---------------------------------------------------------------------------
+
+IMPORT_TIMEOUT = 8
+IMPORT_MAX_BYTES = 1536 * 1024  # ~1.5 MB
+IMPORT_MAX_REDIRECTS = 3
+IMPORT_MAX_SUBPAGES = 3
+IMPORT_RATE_LIMIT = 20            # requests …
+IMPORT_RATE_WINDOW = 10 * 60      # … per 10 minutes per client
+_import_rate_lock = threading.Lock()
+_import_rate_hits = {}
+_IMPORT_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_IMPORT_PHONE_RE = re.compile(
+    r"(?:\+?1[\s.\-]?)?(?:\(\d{3}\)|\d{3})[\s.\-]\d{3}[\s.\-]\d{4}")
+
+
+def _ip_is_public(ip):
+    """True only for global unicast addresses safe to fetch server-side."""
+    if isinstance(ip, ipaddress.IPv6Address):
+        embedded = ip.ipv4_mapped or ip.sixtofour
+        if embedded is not None:
+            return _ip_is_public(embedded)
+        if ip.teredo is not None:
+            return False
+    return bool(
+        ip.is_global
+        and not ip.is_private
+        and not ip.is_loopback
+        and not ip.is_link_local
+        and not ip.is_multicast
+        and not ip.is_reserved
+        and not ip.is_unspecified
+    )
+
+
+def _validate_import_url(url, allow_private_for_tests=False):
+    """Validate an import URL and resolve it.
+
+    Returns (parsed, ascii_hostname, port, [validated IP strings]).
+    Raises ValueError with a user-safe message on any rejection.
+    `allow_private_for_tests` is only ever passed by local tests calling
+    the import functions directly; the HTTP handler never sets it.
+    """
+    if not isinstance(url, str) or not url.strip() or len(url) > 2048:
+        raise ValueError("a website URL is required")
+    url = url.strip()
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in url):
+        raise ValueError("that URL is not valid")
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("only http:// and https:// websites can be imported")
+    if parsed.username or parsed.password:
+        raise ValueError("URLs with embedded credentials cannot be imported")
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host or "%" in host or "_" in host or " " in host:
+        raise ValueError("that URL does not have a valid hostname")
+    try:
+        explicit_port = parsed.port
+    except ValueError:
+        raise ValueError("that URL has an invalid port")
+    default_port = 443 if parsed.scheme == "https" else 80
+    port = explicit_port or default_port
+    if explicit_port and explicit_port != default_port \
+            and not allow_private_for_tests:
+        raise ValueError("only standard web ports (80/443) can be imported")
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        if not allow_private_for_tests:
+            raise ValueError(
+                "that URL points to a private or reserved address "
+                "and cannot be imported")
+    # IP-literal hosts are checked directly; names are resolved and
+    # every answer must be public (a single private answer rejects all).
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        if not allow_private_for_tests and not _ip_is_public(literal):
+            raise ValueError(
+                "that URL points to a private or reserved address "
+                "and cannot be imported")
+        return parsed, host, port, [str(literal)]
+    try:
+        ascii_host = host.encode("idna").decode("ascii")
+    except (UnicodeError, ValueError):
+        raise ValueError("that URL does not have a valid hostname")
+    if len(ascii_host) > 253 or ".." in ascii_host:
+        raise ValueError("that URL does not have a valid hostname")
+    try:
+        infos = socket.getaddrinfo(ascii_host, port, proto=socket.IPPROTO_TCP)
+    except (socket.gaierror, UnicodeError):
+        raise ValueError("could not resolve that website's hostname")
+    ips = []
+    for info in infos:
+        ip_text = info[4][0]
+        try:
+            ip = ipaddress.ip_address(ip_text)
+        except ValueError:
+            raise ValueError("that website resolved to an invalid address")
+        if not allow_private_for_tests and not _ip_is_public(ip):
+            raise ValueError(
+                "that URL points to a private or reserved address "
+                "and cannot be imported")
+        if ip_text not in ips:
+            ips.append(ip_text)
+    if not ips:
+        raise ValueError("could not resolve that website's hostname")
+    return parsed, ascii_host, port, ips
+
+
+def _fetch_import_page(url, allow_private_for_tests=False):
+    """Fetch one HTML page with SSRF checks on every redirect hop.
+
+    Returns (final_url, html_text). Raises ValueError (user-safe).
+    """
+    current = url
+    for hop in range(IMPORT_MAX_REDIRECTS + 1):
+        parsed, host, port, ips = _validate_import_url(
+            current, allow_private_for_tests)
+        path = parsed.path or "/"
+        if parsed.query:
+            path += "?" + parsed.query
+        host_header = f"[{host}]" if ":" in host else host
+        if parsed.port and parsed.port != (443 if parsed.scheme == "https" else 80):
+            host_header += f":{parsed.port}"
+        last_error = None
+        response = None
+        for ip_text in ips:
+            sock = None
+            try:
+                sock = socket.create_connection(
+                    (ip_text, port), timeout=IMPORT_TIMEOUT)
+                sock.settimeout(IMPORT_TIMEOUT)
+                if parsed.scheme == "https":
+                    context = ssl.create_default_context()
+                    sock = context.wrap_socket(sock, server_hostname=host)
+                conn = http.client.HTTPConnection(
+                    host, port, timeout=IMPORT_TIMEOUT)
+                conn.sock = sock  # pinned to the validated IP
+                conn.request("GET", path, headers={
+                    "Host": host_header,
+                    "User-Agent": (
+                        "CurlingDirectory/1.0 "
+                        f"(+https://{BASE_DOMAIN}/; club website import "
+                        "requested by the club)"),
+                    "Accept": "text/html,application/xhtml+xml",
+                    "Accept-Encoding": "identity",
+                    "Connection": "close",
+                })
+                response = conn.getresponse()
+                break
+            except (OSError, ssl.SSLError, http.client.HTTPException) as exc:
+                last_error = exc
+                if sock is not None:
+                    try:
+                        sock.close()
+                    except OSError:
+                        pass
+                response = None
+        if response is None:
+            if isinstance(last_error, (socket.timeout, TimeoutError)):
+                raise ValueError("that website took too long to respond")
+            raise ValueError("could not fetch that website")
+        try:
+            status = response.status
+            if status in (301, 302, 303, 307, 308):
+                location = response.getheader("Location") or ""
+                response.read(64 * 1024)
+                if hop >= IMPORT_MAX_REDIRECTS or not location:
+                    raise ValueError("that website redirected too many times")
+                current = urljoin(current, location)
+                continue
+            if status != 200:
+                raise ValueError(
+                    f"that website returned HTTP {status} and cannot be imported")
+            ctype = (response.getheader("Content-Type") or "").lower()
+            media_type = ctype.split(";")[0].strip()
+            if media_type not in ("text/html", "application/xhtml+xml"):
+                raise ValueError("that URL is not an HTML web page")
+            declared = response.getheader("Content-Length")
+            if declared and declared.isdigit() \
+                    and int(declared) > IMPORT_MAX_BYTES:
+                raise ValueError("that web page is too large to import")
+            body = response.read(IMPORT_MAX_BYTES + 1)
+            if len(body) > IMPORT_MAX_BYTES:
+                raise ValueError("that web page is too large to import")
+        finally:
+            try:
+                response.close()
+            except Exception:
+                pass
+        charset = "utf-8"
+        match = re.search(r"charset=([\w.\-]+)", ctype)
+        if match:
+            charset = match.group(1)
+        try:
+            text = body.decode(charset, errors="replace")
+        except (LookupError, ValueError):
+            text = body.decode("utf-8", errors="replace")
+        return current, text
+    raise ValueError("that website redirected too many times")
+
+
+class _ImportPageParser(HTMLParser):
+    """Extract plain-text content from a club homepage. No markup is
+    kept, so imported values can only ever be text in the create form."""
+
+    _IGNORE = {"script", "style", "noscript", "svg", "template", "iframe"}
+    _CHROME = {"nav", "footer", "header", "aside"}
+    _CAPTURE = {"title", "h1", "h2", "h3", "p", "li"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.title = ""
+        self.meta = {}
+        self.headings = []
+        self.paragraphs = []
+        self.list_items = []
+        self.links = []    # (href, text)
+        self.images = []   # (src, alt, hints)
+        self.emails = []
+        self.phones = []
+        self._stack = []
+        self._captures = []
+        self._link = None
+        self._visible_text = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = {k.lower(): (v or "") for k, v in attrs}
+        self._stack.append(tag)
+        if tag == "meta":
+            key = (attrs.get("name") or attrs.get("property") or "").lower()
+            if key and attrs.get("content"):
+                self.meta.setdefault(key, attrs["content"].strip())
+        elif tag == "a" and attrs.get("href"):
+            self._link = [attrs["href"].strip(), []]
+            href = attrs["href"].strip()
+            if href.lower().startswith("mailto:"):
+                self.emails.append(href[7:].split("?")[0].strip())
+            elif href.lower().startswith("tel:"):
+                self.phones.append(href[4:].strip())
+        elif tag == "img" and attrs.get("src"):
+            hints = " ".join(attrs.get(k, "") for k in
+                             ("class", "id", "width", "height")).lower()
+            self.images.append((attrs["src"].strip(),
+                                attrs.get("alt", "").strip(), hints))
+        if tag in self._CAPTURE and not self._ignored():
+            self._captures.append([tag, [], self._in_chrome()])
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._link is not None:
+            self.links.append((self._link[0],
+                               _import_clean(" ".join(self._link[1]))))
+            self._link = None
+        if self._captures and self._captures[-1][0] == tag:
+            kind, parts, in_chrome = self._captures.pop()
+            text = _import_clean(" ".join(parts))
+            if text:
+                if kind == "title":
+                    self.title = self.title or text
+                elif not in_chrome and kind in ("h1", "h2", "h3"):
+                    self.headings.append(text)
+                elif not in_chrome and kind == "p":
+                    self.paragraphs.append(text)
+                elif not in_chrome and kind == "li":
+                    self.list_items.append(text)
+        if tag in self._stack:
+            while self._stack and self._stack[-1] != tag:
+                self._stack.pop()
+            if self._stack:
+                self._stack.pop()
+
+    def handle_data(self, data):
+        if self._ignored():
+            return
+        self._visible_text.append(data)
+        if self._link is not None:
+            self._link[1].append(data)
+        for capture in self._captures:
+            capture[1].append(data)
+
+    def _ignored(self):
+        return any(t in self._IGNORE for t in self._stack)
+
+    def _in_chrome(self):
+        return any(t in self._CHROME for t in self._stack)
+
+    def finish(self):
+        visible = _import_clean(" ".join(self._visible_text))
+        for email in _IMPORT_EMAIL_RE.findall(visible):
+            if email not in self.emails:
+                self.emails.append(email)
+        for phone in _IMPORT_PHONE_RE.findall(visible):
+            phone = phone.strip()
+            if phone not in self.phones:
+                self.phones.append(phone)
+        return self
+
+
+def _import_clean(text):
+    return re.sub(r"\s+", " ", html.unescape(text or "")).strip()
+
+
+def _import_truncate(text, limit):
+    text = _import_clean(text)
+    if len(text) <= limit:
+        return text
+    return text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+
+def _safe_imported_url(value, base_url):
+    """Resolve an extracted URL; keep only plain http(s) URLs with no
+    credentials and no private/reserved IP-literal host. (Extracted
+    URLs are returned as text, never fetched, except subpage links,
+    which go through the full SSRF-checked fetcher.)"""
+    if not value:
+        return ""
+    resolved = urljoin(base_url, value.strip())
+    parsed = urlparse(resolved)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return ""
+    if parsed.username or parsed.password:
+        return ""
+    host = parsed.hostname.lower().rstrip(".")
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        return ""
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None and not _ip_is_public(literal):
+        return ""
+    return resolved[:500]
+
+
+def _import_lines(pages, keywords, limit=30):
+    lines, seen = [], set()
+    for page in pages:
+        for text in page.headings + page.list_items:
+            low = text.lower()
+            if not any(k in low for k in keywords):
+                continue
+            if not (4 <= len(text) <= 120) or low in seen:
+                continue
+            seen.add(low)
+            lines.append(text)
+            if len(lines) >= limit:
+                return lines
+    return lines
+
+
+def _import_page_lines(page, limit=30):
+    """Headings/list items from a dedicated leagues/bonspiels page."""
+    generic = {"home", "contact", "contact us", "about", "about us",
+               "leagues", "bonspiels", "events", "menu", "login"}
+    lines, seen = [], set()
+    for text in page.headings + page.list_items:
+        low = text.lower()
+        if low in generic or low in seen or not (4 <= len(text) <= 120):
+            continue
+        seen.add(low)
+        lines.append(text)
+        if len(lines) >= limit:
+            break
+    return lines
+
+
+def import_website_content(url, allow_private_for_tests=False):
+    """Fetch + extract a club website into create-form prefill fields."""
+    final_url, homepage_html = _fetch_import_page(
+        url, allow_private_for_tests)
+    home = _ImportPageParser()
+    home.feed(homepage_html)
+    home.finish()
+    home_host = (urlparse(final_url).hostname or "").lower()
+
+    def same_domain(link):
+        host = (urlparse(link).hostname or "").lower()
+        return host == home_host or \
+            host.removeprefix("www.") == home_host.removeprefix("www.")
+
+    # Up to three obvious same-domain subpages: about, leagues, bonspiels.
+    categories = [
+        ("about", ("about", "history", "our-club", "our_club")),
+        ("leagues", ("league",)),
+        ("bonspiels", ("bonspiel", "tournament", "event")),
+    ]
+    subpages, fetched = {}, [final_url]
+    for category, keywords in categories:
+        if len(fetched) - 1 >= IMPORT_MAX_SUBPAGES:
+            break
+        for href, text in home.links:
+            resolved = urljoin(final_url, href)
+            parsed = urlparse(resolved)
+            if parsed.scheme not in ("http", "https") \
+                    or not same_domain(resolved) \
+                    or resolved.rstrip("/") == final_url.rstrip("/") \
+                    or re.search(r"\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?)$",
+                                 parsed.path, re.I):
+                continue
+            haystack = (parsed.path + " " + text).lower()
+            if not any(k in haystack for k in keywords):
+                continue
+            if resolved in fetched:
+                break
+            try:
+                sub_url, sub_html = _fetch_import_page(
+                    resolved, allow_private_for_tests)
+            except ValueError:
+                break  # a broken subpage never fails the whole import
+            parser = _ImportPageParser()
+            parser.feed(sub_html)
+            parser.finish()
+            subpages[category] = parser
+            fetched.append(sub_url)
+            break
+
+    all_pages = [home] + list(subpages.values())
+    description = _import_clean(
+        home.meta.get("description") or home.meta.get("og:description") or "")
+    title = _import_clean(home.meta.get("og:title") or home.title)
+    site_name = _import_clean(home.meta.get("og:site_name") or "")
+    club_name = site_name
+    if not club_name and title:
+        parts = [p.strip() for p in re.split(r"[|–—·-]", title) if p.strip()]
+        club_name = next(
+            (p for p in parts if "curling" in p.lower()),
+            parts[0] if parts else title)
+        if club_name.lower() in ("home", "homepage", "welcome"):
+            club_name = ""
+    tagline = _import_truncate(description, 160)
+    if not tagline and home.headings:
+        tagline = _import_truncate(home.headings[0], 160)
+
+    boilerplate = ("cookie", "copyright", "all rights reserved",
+                   "privacy policy", "terms of use")
+    paragraphs, seen = [], set()
+    about_page = subpages.get("about")
+    for page in ([about_page] if about_page else []) + [home]:
+        for text in page.paragraphs:
+            low = text.lower()
+            if len(text) < 40 or low in seen \
+                    or any(b in low for b in boilerplate):
+                continue
+            seen.add(low)
+            paragraphs.append(_import_truncate(text, 800))
+    about = "\n\n".join(paragraphs)
+    if not about and description:
+        about = description
+    if len(about) > 3400:  # keep paragraph breaks; _import_truncate cleans
+        about = about[:3399].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    attribution = (f"Imported from {final_url} — "
+                   "please review and edit before submitting.")
+    about = f"{about}\n\n{attribution}" if about else attribution
+
+    leagues = _import_page_lines(subpages["leagues"]) \
+        if "leagues" in subpages else []
+    if not leagues:
+        leagues = _import_lines(all_pages, ("league",))
+    bonspiels = _import_page_lines(subpages["bonspiels"]) \
+        if "bonspiels" in subpages else []
+    if not bonspiels:
+        bonspiels = _import_lines(all_pages, ("bonspiel", "tournament"))
+
+    emails = []
+    for page in all_pages:
+        for email in page.emails:
+            email = email.strip().lower()
+            if EMAIL_RE.match(email) and not email.endswith(
+                    ("@example.com", "@example.ca")) and email not in emails:
+                emails.append(email)
+    emails.sort(key=lambda e: (
+        0 if e.split("@")[0] in ("info", "club", "contact", "office") else 1))
+    phones = []
+    for page in all_pages:
+        for phone in page.phones:
+            phone = _import_clean(phone)[:40]
+            if len(re.sub(r"\D", "", phone)) >= 10 and phone not in phones:
+                phones.append(phone)
+
+    image_url = _safe_imported_url(home.meta.get("og:image", ""), final_url)
+    if not image_url:
+        ranked = sorted(
+            home.images,
+            key=lambda im: (
+                0 if "logo" in (im[0] + im[1] + im[2]).lower() else
+                1 if any(k in (im[0] + im[1] + im[2]).lower()
+                         for k in ("hero", "banner", "header")) else 2))
+        for src, _alt, _hints in ranked:
+            image_url = _safe_imported_url(src, final_url)
+            if image_url:
+                break
+
+    return {
+        "source_url": final_url,
+        "pages_fetched": fetched,
+        "title": title,
+        "club_name": _import_truncate(club_name, 120),
+        "tagline": tagline,
+        "about": about[:4000],
+        "leagues": leagues,
+        "bonspiels": bonspiels,
+        "contact_email": emails[0] if emails else "",
+        "phone": phones[0] if phones else "",
+        "website": final_url[:300],
+        "image_url": image_url,
+        "attribution": attribution,
+    }
+
+
+def _import_rate_limited(client_key):
+    now = time.time()
+    with _import_rate_lock:
+        hits = _import_rate_hits.setdefault(client_key, deque())
+        while hits and hits[0] <= now - IMPORT_RATE_WINDOW:
+            hits.popleft()
+        if len(hits) >= IMPORT_RATE_LIMIT:
+            return True
+        hits.append(now)
+        return False
+
+
 def db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -368,6 +916,7 @@ def db():
             created_at TEXT NOT NULL,
             approved_at TEXT,
             sheets INTEGER,
+            image_url TEXT NOT NULL DEFAULT '',
             learn_to_curl INTEGER,
             wheelchair INTEGER,
             stick_curling INTEGER,
@@ -376,7 +925,9 @@ def db():
         """
     )
     cols = {r[1] for r in conn.execute("PRAGMA table_info(club_sites)")}
-    for col, decl in [("sheets", "INTEGER"), ("learn_to_curl", "INTEGER"),
+    for col, decl in [("sheets", "INTEGER"),
+                      ("image_url", "TEXT NOT NULL DEFAULT ''"),
+                      ("learn_to_curl", "INTEGER"),
                       ("wheelchair", "INTEGER"), ("stick_curling", "INTEGER"),
                       ("rentals", "INTEGER")]:
         if col not in cols:
@@ -416,6 +967,7 @@ def public_record(row, full=True):
             "leagues": json.loads(row["leagues_json"]),
             "bonspiels": json.loads(row["bonspiels_json"]),
             "website": row["website"],
+            "image_url": row["image_url"] if "image_url" in row.keys() else "",
             "phone": row["phone"],
             "sheets": row["sheets"],
             "learn_to_curl": bool(row["learn_to_curl"]) if row["learn_to_curl"] is not None else None,
@@ -464,10 +1016,12 @@ def validate_submission(data):
         raise ValueError("club_name is required")
     if not EMAIL_RE.match(out["contact_email"]):
         raise ValueError("a valid contact_email is required")
-    if out["website"]:
-        parsed = urlparse(out["website"])
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            raise ValueError("website must be an http(s) URL")
+    for url_field in ("website", "image_url"):
+        if out[url_field]:
+            parsed = urlparse(out[url_field])
+            if parsed.scheme not in ("http", "https") or not parsed.netloc \
+                    or parsed.username or parsed.password:
+                raise ValueError(f"{url_field} must be an http(s) URL")
     slug = data.get("slug", "")
     if not isinstance(slug, str):
         raise ValueError("slug must be a string")
@@ -540,6 +1094,11 @@ def render_club_page(row):
     if contact_bits:
         contact = "<section><h2>Contact</h2><ul>" + "".join(contact_bits) + "</ul></section>"
     tagline = f'<p class="club-tagline">{esc(row["tagline"])}</p>' if row["tagline"] else ""
+    image = ""
+    image_url = row["image_url"] if "image_url" in row.keys() else ""
+    if image_url and urlparse(image_url).scheme == "https":
+        image = (f'<p><img class="club-image" src="{esc(image_url)}" '
+                 f'alt="{esc(row["club_name"])}" loading="lazy"></p>')
     about = ""
     if row["about"]:
         paragraphs = "".join(
@@ -558,6 +1117,7 @@ def render_club_page(row):
 <header class="club-header">
   <h1>🥌 {esc(row['club_name'])}</h1>
   {tagline}
+  {image}
   {f'<p>{esc(location)}</p>' if location else ''}
 </header>
 <main class="club-main">
@@ -611,7 +1171,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+            "default-src 'self'; img-src 'self' data: https:; style-src 'self'; "
             "script-src 'self'; base-uri 'self'; frame-ancestors 'none'",
         )
         if self.command != "HEAD":
@@ -756,6 +1316,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/club-sites":
                     self.create_site()
                     return
+                if path == "/api/import-website":
+                    self.import_website()
+                    return
                 if path == "/api/subscribe":
                     self.subscribe()
                     return
@@ -780,14 +1343,14 @@ class Handler(BaseHTTPRequestHandler):
                 """INSERT INTO club_sites
                    (slug, club_name, city, province, contact_email, tagline,
                     about, leagues_json, bonspiels_json, website, phone,
-                    sheets, learn_to_curl, wheelchair, stick_curling, rentals,
-                    status, created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',?)""",
+                    sheets, image_url, learn_to_curl, wheelchair,
+                    stick_curling, rentals, status, created_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',?)""",
                 (data["slug"], data["club_name"], data["city"],
                  data["province"], data["contact_email"], data["tagline"],
                  data["about"], json.dumps(data["leagues"]),
                  json.dumps(data["bonspiels"]), data["website"],
-                 data["phone"], data["sheets"],
+                 data["phone"], data["sheets"], data["image_url"],
                  *(None if data[f] is None else int(data[f]) for f in
                    ("learn_to_curl", "wheelchair", "stick_curling", "rentals")),
                  now),
@@ -805,6 +1368,34 @@ class Handler(BaseHTTPRequestHandler):
             "url": club_url(data["slug"]),
             "message": "Club site created and pending approval.",
         })
+
+    def import_website(self):
+        data = self.read_json()
+        if not isinstance(data, dict):
+            raise ValueError("JSON object required")
+        if data.get("rights_confirmed") is not True:
+            raise ValueError(
+                "please confirm this is your club's website and you have "
+                "rights to reuse its content")
+        # Behind the Cloudflare Tunnel every request arrives from
+        # loopback; use the forwarded client address for rate limiting
+        # in that case only.
+        client_key = self.client_address[0] if self.client_address else "?"
+        if client_key in ("127.0.0.1", "::1"):
+            forwarded = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            if forwarded:
+                client_key = forwarded
+        if _import_rate_limited(client_key):
+            self.send_json(429, {"error":
+                "too many import requests — please wait a few minutes "
+                "and try again"})
+            return
+        try:
+            result = import_website_content(str(data.get("url") or ""))
+        except ValueError as exc:
+            self.send_json(400, {"error": str(exc)})
+            return
+        self.send_json(200, result)
 
     def subscribe(self):
         data = self.read_json()

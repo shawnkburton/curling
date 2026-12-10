@@ -29,6 +29,7 @@
       <li><strong>57</strong> Facebook groups</li>
       <li><strong id="stat-stores">36</strong> equipment stores</li>
       <li><strong id="stat-rentals">136</strong> clubs with rentals</li>
+      <li><strong id="stat-bonspiels">437</strong> bonspiels</li>
     </ul>
     <p class="hero-cta"><a class="header-link" href="create.html">Create your club site — yourclub.curling.com</a> <a class="header-link secondary" href="newsletter.html">Sign up for our newsletter</a> <a class="header-link secondary fb-link" href="https://www.facebook.com/profile.php?id=61597494717293" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg> Connect on Facebook</a></p>
   </div>
@@ -75,6 +76,7 @@
       <span class="checks" role="group" aria-label="Map layers">
         <label><input type="checkbox" id="layer-clubs" checked> Clubs</label>
         <label><input type="checkbox" id="layer-stores"> Equipment stores</label>
+        <label><input type="checkbox" id="layer-bonspiels"> Bonspiels</label>
       </span>
       <button type="button" id="near-me">Near me</button>
       <span class="view-toggle" role="group" aria-label="Directory view">
@@ -87,7 +89,7 @@
     <p class="note" id="near-me-status" role="status"></p>
     <div id="map-wrap" hidden>
       <div id="map" aria-label="Map of North America with curling club locations"></div>
-      <p class="note" id="map-legend">Legend: blue pins = clubs (clustered), orange pins = equipment stores. Tick “Rentals” to show only clubs confirmed to offer rentals.</p>
+      <p class="note" id="map-legend">Legend: blue pins = clubs (clustered), orange $ pins = equipment stores, purple ★ pins = bonspiel hosts. Tick “Rentals” to show only clubs confirmed to offer rentals.</p>
       <p class="note" id="map-note">Approximate locations: plotted by street address where known, otherwise by city.</p>
       <p class="note" id="map-fallback" hidden>Map tiles could not be loaded — the list view still works with the same filters.</p>
     </div>
@@ -98,6 +100,80 @@
       <h3>Equipment stores</h3>
       <p class="note" id="stores-note"></p>
       <div id="stores" class="grid"></div>
+    </div>
+  </section>
+
+
+  <section id="bonspiels" aria-labelledby="bonspiels-heading">
+    <h2 id="bonspiels-heading">Bonspiels</h2>
+    <p class="note" id="bonspiels-note">Bonspiel listings are being compiled from public sources — coverage is partial, not a census. Always confirm dates, fees and entry details with the host club.</p>
+    <div class="controls bonspiel-controls">
+      <div class="field grow">
+        <label for="b-q">Search bonspiels</label>
+        <input id="b-q" type="search" placeholder="e.g. mixed, Victoria, masters…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="b-country">Country</label>
+        <select id="b-country"><option value="">All countries</option></select>
+      </div>
+      <div class="field">
+        <label for="b-province">Province / state</label>
+        <select id="b-province"><option value="">All provinces / states</option></select>
+      </div>
+      <div class="field">
+        <label for="b-category">Category</label>
+        <select id="b-category"><option value="">All categories</option></select>
+      </div>
+      <div class="field">
+        <label for="b-month">Month</label>
+        <select id="b-month">
+          <option value="">Any month</option>
+          <option value="1">January</option><option value="2">February</option>
+          <option value="3">March</option><option value="4">April</option>
+          <option value="5">May</option><option value="6">June</option>
+          <option value="7">July</option><option value="8">August</option>
+          <option value="9">September</option><option value="10">October</option>
+          <option value="11">November</option><option value="12">December</option>
+        </select>
+      </div>
+    </div>
+    <p class="note">Tick “Bonspiels” in the map layers above to see host locations on the map (the map also follows the main country / province filter).</p>
+    <p id="bonspiel-count" role="status" aria-live="polite"></p>
+    <div id="bonspiel-results" class="grid"></div>
+    <button id="bonspiel-more" type="button" hidden>Show more bonspiels</button>
+  </section>
+
+  <section class="travelling" id="travelling" aria-labelledby="travelling-heading">
+    <h2 id="travelling-heading">Travelling? Connect with clubs on Facebook</h2>
+    <p>Heading somewhere new and want a game? Connect before you travel:
+    ask about spare spots, drop-in nights and bonspiel entries through our
+    <a href="https://www.facebook.com/profile.php?id=61597494717293" target="_blank" rel="noopener">Canadian Curling Clubs Facebook Page</a>,
+    the <a href="https://facebook.com/groups/406058603454188/" target="_blank" rel="noopener">Bonspiels around the world!</a>
+    group, or one of the <a href="#facebook-groups">57 Facebook curling groups</a>
+    listed below. Local curlers are usually happy to help a travelling
+    curler find ice time — just ask ahead.</p>
+    <div class="travel-search">
+      <h3>Find accommodation for your trip</h3>
+      <div class="controls">
+        <div class="field grow">
+          <label for="travel-city">City</label>
+          <input id="travel-city" type="text" placeholder="e.g. Kelowna" autocomplete="off">
+        </div>
+        <div class="field grow">
+          <label for="travel-province">Province / state (optional)</label>
+          <input id="travel-province" type="text" placeholder="e.g. British Columbia" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="travel-checkin">Check-in</label>
+          <input id="travel-checkin" type="date">
+        </div>
+        <div class="field">
+          <label for="travel-checkout">Check-out</label>
+          <input id="travel-checkout" type="date">
+        </div>
+      </div>
+      <p><a id="travel-booking-link" class="header-link" href="https://www.booking.com/searchresults.html" target="_blank" rel="noopener">Search accommodation on Booking.com</a></p>
+      <p class="note" id="travel-status" role="status"></p>
     </div>
   </section>
 
@@ -127,7 +203,7 @@
     <div id="province-stats" class="stats"></div>
   </section>
 
-  <section aria-labelledby="groups-heading">
+  <section id="facebook-groups" aria-labelledby="groups-heading">
     <h2 id="groups-heading">Facebook curling groups</h2>
     <p class="muted">A sample of public and discoverable Facebook groups found by keyword search. Member counts over 1,000 are rounded down by Facebook.</p>
     <div id="groups" class="grid"></div>

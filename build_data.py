@@ -15,6 +15,8 @@ import json
 import pathlib
 import collections
 import datetime
+import re
+import unicodedata
 
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE.parent / "files"
@@ -26,6 +28,7 @@ GEOCODE_CACHE_US = HERE.parent / "hidden_files" / "north-america" / "geocode-cac
 CITY_COORDS = DATA_DIR / "city-coords.json"
 CLUB_ATTRIBUTES = DATA_DIR / "club-attributes.json"
 STORES_CSV = FILES / "curling-equipment-stores.csv"
+BONSPIELS_CSV = FILES / "bonspiels.csv"  # may not exist yet; empty-safe
 STORES_GEOCODE_CACHE = HERE.parent / "hidden_files" / "stores-geocode-cache.json"
 # Approximate province/territory centroids, last-resort map placement only.
 PROVINCE_CENTROIDS = {
@@ -73,6 +76,134 @@ def normalize_url(v):
     if "." in v.split("/")[0] and " " not in v:
         return "https://" + v
     return ""
+
+
+MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
+               "July", "August", "September", "October", "November",
+               "December"]
+
+
+def parse_month(value):
+    """Recurring month as 1-12 from a number, name, or abbreviation."""
+    v = clean(value).lower().rstrip(".")
+    if not v:
+        return None
+    if v.isdigit() and 1 <= int(v) <= 12:
+        return int(v)
+    for i, name in enumerate(MONTH_NAMES, 1):
+        if v == name.lower() or v == name[:3].lower():
+            return i
+    return None
+
+
+def valid_iso_date(value):
+    v = clean(value)
+    try:
+        return datetime.date.fromisoformat(v).isoformat() if v else ""
+    except ValueError:
+        return ""
+
+
+def normalize_match_text(value):
+    """Loose club/city matching: case, accents, punctuation, and the
+    generic 'curling club/club' suffix are ignored."""
+    text = unicodedata.normalize("NFKD", clean(value).lower().replace("&", " and "))
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"[^a-z0-9]+", " ", text).strip()
+    text = re.sub(r"\b(curling club|curling|club)$", "", text).strip()
+    text = re.sub(r"\band\b", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def load_bonspiels(clubs, city_coords):
+    """Ingest files/bonspiels.csv if present (empty list if not).
+
+    Coordinates: matching directory club (host_club + city) first, then
+    the city centroid from city-coords.json, else null. The free-text
+    notes column is never published (it may hold personal contacts).
+    """
+    if not BONSPIELS_CSV.exists():
+        return []
+    by_name_city = {}
+    by_name = {}
+    by_city_province = {}
+    for club in clubs:
+        if club["lat"] is None:
+            continue
+        by_name_city.setdefault(
+            (normalize_match_text(club["name"]),
+             normalize_match_text(club["city"])), club)
+        by_name.setdefault(normalize_match_text(club["name"]), []).append(club)
+        by_city_province.setdefault(
+            (normalize_match_text(club["city"]), club["province"]),
+            []).append(club)
+    bonspiels = []
+    with BONSPIELS_CSV.open(newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            name = clean(row.get("bonspiel_name"))
+            if not name:
+                continue
+            host = clean(row.get("host_club"))
+            city = clean(row.get("city"))
+            province = clean(row.get("province_state"))
+            country = clean(row.get("country"))
+            start = valid_iso_date(row.get("start_date"))
+            end = valid_iso_date(row.get("end_date"))
+            month = parse_month(row.get("recurring_month"))
+            if month is None and start:
+                month = int(start[5:7])
+            lat = lng = None
+            precision = "none"
+            match = by_name_city.get(
+                (normalize_match_text(host), normalize_match_text(city)))
+            if match is None:
+                same_name = by_name.get(normalize_match_text(host), [])
+                if len(same_name) == 1:
+                    match = same_name[0]
+                elif len(same_name) > 1 and province:
+                    in_province = [c for c in same_name
+                                   if c["province"] == province]
+                    if len(in_province) == 1:
+                        match = in_province[0]
+            if match is not None:
+                lat, lng, precision = match["lat"], match["lng"], "club"
+            if lat is None and host and province:
+                # Host given as a short name / town (city column blank):
+                # a club in that town+province gives a city-level pin.
+                in_town = by_city_province.get(
+                    (normalize_match_text(host), province), [])
+                if in_town:
+                    lat, lng, precision = \
+                        in_town[0]["lat"], in_town[0]["lng"], "city"
+            if lat is None and f"{city}|{province}|{country}" in city_coords:
+                lat, lng = city_coords[f"{city}|{province}|{country}"]
+                precision = "city"
+            if lat is None and f"{city}|{province}" in city_coords:
+                lat, lng = city_coords[f"{city}|{province}"]
+                precision = "city"
+            bonspiels.append({
+                "name": name,
+                "host_club": host,
+                "city": city,
+                "province": province,
+                "country": country,
+                "start_date": start,
+                "end_date": end,
+                "recurring_month": MONTH_NAMES[month - 1] if month else "",
+                "month": month,
+                "category": clean(row.get("category")),
+                "entry_fee": clean(row.get("entry_fee")),
+                "website_url": normalize_url(row.get("website_url")),
+                "source_url": normalize_url(row.get("source_url")),
+                "last_checked": valid_iso_date(row.get("last_checked")),
+                "lat": lat,
+                "lng": lng,
+                "coord_precision": precision,
+            })
+    bonspiels.sort(key=lambda b: (
+        b["start_date"] or "9999", b["month"] or 99,
+        b["country"], b["province"], b["city"], b["name"].lower()))
+    return bonspiels
 
 
 def main():
@@ -190,6 +321,7 @@ def main():
                     "email": clean(row.get("public_email")), "phone": clean(row.get("public_phone")),
                     "brands": clean(row.get("brands_carried")),
                     "source_url": normalize_url(row.get("source_url"))})
+    bonspiels = load_bonspiels(clubs, city_coords)
     by_province = collections.Counter(c["province"] for c in clubs)
     by_country = collections.Counter(c["country"] for c in clubs)
     by_province_by_country = {}
@@ -216,10 +348,15 @@ def main():
         "stores_physical": sum(1 for s_ in stores if s_["lat"] is not None),
         "stores_by_country": dict(collections.Counter(s_["country"] for s_ in stores)),
         "stores_by_type": dict(collections.Counter(s_["type"] for s_ in stores)),
+        "bonspiel_count": len(bonspiels),
+        "bonspiels_with_coords": sum(1 for b in bonspiels if b["lat"] is not None),
+        "bonspiels_by_country": dict(collections.Counter(
+            b["country"] for b in bonspiels if b["country"])),
     }
 
     (DATA_DIR / "clubs.json").write_text(json.dumps(clubs, ensure_ascii=False), encoding="utf-8")
     (DATA_DIR / "stores.json").write_text(json.dumps(stores, ensure_ascii=False), encoding="utf-8")
+    (DATA_DIR / "bonspiels.json").write_text(json.dumps(bonspiels, ensure_ascii=False), encoding="utf-8")
     (DATA_DIR / "groups.json").write_text(json.dumps(groups, ensure_ascii=False), encoding="utf-8")
     (DATA_DIR / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -227,7 +364,10 @@ def main():
     print(f"with website/email/phone/address: {stats['with_website']}/{stats['with_email']}/{stats['with_phone']}/{stats['with_address']}")
     print(f"personal contact fields withheld: {withheld}")
     print(f"stores: {len(stores)} physical-pinned: {stats['stores_physical']} rentals confirmed: {stats['rentals_confirmed']}")
-    print(f"wrote {DATA_DIR}/clubs.json, groups.json, stores.json, stats.json")
+    print(f"bonspiels: {len(bonspiels)} "
+          f"({'from ' + str(BONSPIELS_CSV) if BONSPIELS_CSV.exists() else 'no bonspiels.csv yet — empty list'}) "
+          f"with coords: {stats['bonspiels_with_coords']}")
+    print(f"wrote {DATA_DIR}/clubs.json, groups.json, stores.json, bonspiels.json, stats.json")
 
 
 if __name__ == "__main__":
