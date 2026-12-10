@@ -8,14 +8,23 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header>
-  <h1>🥌 Create your club site</h1>
-  <p>Every club gets its own address: <strong>yourclub.curling.com</strong></p>
-  <p><a class="header-link" href="index.html">← Back to the club directory</a></p>
+<header class="hero">
+  <div class="hero-inner">
+    <svg class="house-rings" width="92" height="92" viewBox="0 0 100 100" role="img" aria-label="Curling house rings">
+      <circle cx="50" cy="50" r="48" fill="#1463a8"/>
+      <circle cx="50" cy="50" r="34" fill="#ffffff"/>
+      <circle cx="50" cy="50" r="21" fill="#c8102e"/>
+      <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+      <circle cx="50" cy="50" r="2.4" fill="#071d33"/>
+    </svg>
+    <h1>Create your <span class="accent">club site</span></h1>
+    <p class="hero-lede">Every club gets its own address: <strong>yourclub.curling.com</strong></p>
+    <p class="hero-cta"><a class="header-link secondary" href="index.html">← Back to the club directory</a></p>
+  </div>
 </header>
 
 <main>
-  <p>Fill this in and your club site address is reserved right away. Sites are
+  <p class="create-intro">Fill this in and your club site address is reserved right away. Sites are
   reviewed before they go live, to prevent impersonation — you will see a
   “pending approval” page at your address until it is approved. The service
   launches first on the test domain

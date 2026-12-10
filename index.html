@@ -8,15 +8,31 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header>
-  <h1>🥌 Canadian Curling Clubs</h1>
-  <p id="tagline">Loading directory…</p>
-  <p><a class="header-link" href="create.html">Create your club site — yourclub.curling.com</a></p>
+<header class="hero">
+  <div class="hero-inner">
+    <svg class="house-rings" width="92" height="92" viewBox="0 0 100 100" role="img" aria-label="Curling house rings">
+      <circle cx="50" cy="50" r="48" fill="#1463a8"/>
+      <circle cx="50" cy="50" r="34" fill="#ffffff"/>
+      <circle cx="50" cy="50" r="21" fill="#c8102e"/>
+      <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+      <circle cx="50" cy="50" r="2.4" fill="#071d33"/>
+    </svg>
+    <h1>Canadian <span class="accent">Curling</span> Clubs</h1>
+    <p class="hero-lede">Every club, every province — find a place to curl, follow the news, and give your club its own home on the web.</p>
+    <p id="tagline">Loading directory…</p>
+    <ul class="stat-chips">
+      <li><strong>1,034</strong> clubs &amp; facilities</li>
+      <li><strong>13</strong> provinces &amp; territories</li>
+      <li><strong>57</strong> Facebook groups</li>
+    </ul>
+    <p class="hero-cta"><a class="header-link" href="create.html">Create your club site — yourclub.curling.com</a></p>
+  </div>
 </header>
 
 <main>
   <section aria-labelledby="search-heading">
     <h2 id="search-heading" class="visually-hidden">Search clubs</h2>
+    <div class="filter-bar">
     <div class="controls">
       <div class="field grow">
         <label for="q">Search by club or city</label>
@@ -39,6 +55,7 @@
       <label><input type="checkbox" id="has-website"> Has website</label>
       <label><input type="checkbox" id="has-email"> Has email</label>
       <label><input type="checkbox" id="has-phone"> Has phone</label>
+    </div>
     </div>
     <p id="result-count" role="status" aria-live="polite"></p>
     <div id="results" class="grid"></div>
