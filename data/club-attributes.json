@@ -3,18 +3,25 @@
   "learn_to_curl": true,
   "rentals": true,
   "sheets": 8,
-  "source": "https://clubs.curling.io/clubs/731-calgary-curling-club"
+  "source": "https://clubs.curling.io/clubs/731-calgary-curling-club",
+  "rental_type": "ice",
+  "rentals_source": "https://www.calgarycurlingclub.com/former-home/"
  },
  "Granite Curling Club|Winnipeg|Manitoba": {
   "sheets": 9,
-  "source": "https://clubs.curling.io/clubs/467-granite-curling-club"
+  "source": "https://clubs.curling.io/clubs/467-granite-curling-club",
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.granitecurlingclub.ca/icerental"
  },
  "Kelowna Curling Club|Kelowna|British Columbia": {
   "learn_to_curl": true,
   "rentals": true,
   "sheets": 12,
   "source": "https://clubs.curling.io/clubs/427-kelowna-curling-club",
-  "stick_curling": true
+  "stick_curling": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.kelownacurling.com/general_info/ice-rentals/"
  },
  "Mayflower Curling Club|Timberlea|Nova Scotia": {
   "learn_to_curl": true,
@@ -34,12 +41,743 @@
  "Vancouver Curling Club|Vancouver|British Columbia": {
   "learn_to_curl": true,
   "sheets": 8,
-  "source": "https://clubs.curling.io/clubs/1045-vancouver-curling-club"
+  "source": "https://clubs.curling.io/clubs/1045-vancouver-curling-club",
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://vancurl.com/index.php/component/content/article/43-news/323-rentals"
  },
  "Victoria Curling Centre|Victoria|British Columbia": {
   "rentals": true,
   "sheets": 8,
-  "source": "https://clubs.curling.io/clubs/434-victoria-curling-club"
+  "source": "https://clubs.curling.io/clubs/434-victoria-curling-club",
+  "rental_type": "both",
+  "rentals_source": "https://victoriacurlingclub.com/index.php/curling/group-bookings-and-ice-rentals"
  },
- "_note": "Hand-seeded facility attributes from public sources checked 2026-12-09. Key: club name|city|province. Only values actually verified are present; absence means unknown, not 'no'."
+ "_note": "Hand-seeded facility attributes from public sources checked 2026-12-09. Key: club name|city|province. Only values actually verified are present; absence means unknown, not 'no'.",
+ "Inglewood Golf & Curling Club|Calgary|Alberta": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.inglewoodgolfclub.ca/Curling/Group_Corporate_Curling"
+ },
+ "North Hill Community Curling Club|Calgary|Alberta": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.northhillcurlingclub.ca/copy-of-league-playoffs"
+ },
+ "The Glencoe Club|Calgary|Alberta": {},
+ "Cochrane Curling Club|Cochrane|Alberta": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://cochranecurlingclub.com/index.php/curling/learn-to-curl"
+ },
+ "Avonair Curling Club|Edmonton|Alberta": {},
+ "Crestwood Curling Club|Edmonton|Alberta": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://crestwoodcurling.com/index.php/about-the-club/lounge-ice-rentals"
+ },
+ "Derrick Curling Club|Edmonton|Alberta": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.derrickclub.com/getmedia/726f83d5-c50c-4343-9a6a-63ac055734cb/Membership_Policies_-_recreation.aspx"
+ },
+ "Ellerslie Curling Club|Edmonton|Alberta": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://ellersliecurling.ca/index.php/rentals"
+ },
+ "Granite Curling Club|Edmonton|Alberta": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://granitecurlingclub.com/index.php/rental-information"
+ },
+ "Jasper Curling Club|Jasper|Alberta": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.jaspercurling.ca/lounge"
+ },
+ "Okotoks Curling Club|Okotoks|Alberta": {},
+ "Michener Hill Curling Club|Red Deer|Alberta": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://michenerhillcurlingclub.ca/rent-the-club/"
+ },
+ "Rocky Curling Club|Rocky Mountain House|Alberta": {},
+ "Spruce Grove Curling Club|Spruce Grove|Alberta": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://sprucegrovecurlingcentre.ca/index.php/rentals"
+ },
+ "Sylvan Lake Curling Club|Sylvan Lake|Alberta": {
+  "rentals": true,
+  "rental_type": "equipment",
+  "rentals_source": "https://www.sylvanlakecurling.ca/programs--clinics.html"
+ },
+ "Abbotsford Curling Club|Abbotsford|British Columbia": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://abbotsfordcurling.com/group-rentals/curling-ice/"
+ },
+ "Wells Gray Curling Club|Clearwater|British Columbia": {},
+ "Bullhead Mountain Curling Club|Hudson's Hope|British Columbia": {},
+ "Merritt Curling Centre|Merritt|British Columbia": {},
+ "Nanaimo Curling Centre|Nanaimo|British Columbia": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://nanaimocurlingclub.ca/index.php/practice-ice-info/practice-ice"
+ },
+ "Fort Rupert Curling Club|Port Hardy|British Columbia": {},
+ "Richmond Curling Centre|Richmond|British Columbia": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://richmondcurling.com/index.php/rentals/ice-rentals"
+ },
+ "Summerland Curling Club|Summerland|British Columbia": {},
+ "Cloverdale Curling Club|Surrey|British Columbia": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://cloverdalecurlingclub.ca/facility-rentals"
+ },
+ "Arbutus Curling Club|Vancouver|British Columbia": {},
+ "Marpole Curling Club|Vancouver|British Columbia": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.marpolecurling.ca/index.php/rentals"
+ },
+ "Beausejour Curling Club|Beausejour|Manitoba": {},
+ "Gimli Curling Club|Gimli|Manitoba": {},
+ "Portage Curling Club|Portage la Prairie|Manitoba": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://portagecurlingclub.com/index.php/our-club/ice-club-rentals"
+ },
+ "Burntwood Curling Club|Thompson|Manitoba": {},
+ "Assiniboine Memorial Curling Club|Winnipeg|Manitoba": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://curlamcc.ca/index.php/events/month.calendar/2026/04/05/-"
+ },
+ "Deer Lodge Curling Club|Winnipeg|Manitoba": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.assiniboiachamber.ca/members/member/deer-lodge-curling-club-1014"
+ },
+ "Elmwood Curling Club|Winnipeg|Manitoba": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://elmwoodcurlingclub.com/hall-rental/"
+ },
+ "Fort Garry Curling Club|Winnipeg|Manitoba": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://fortgarrycurling.ca/index.php/about-the-club/club-rental"
+ },
+ "Heather Curling Club|Winnipeg|Manitoba": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://clubs.curling.io/clubs/1135-heather-curling-club"
+ },
+ "Hampton Curling Club|Hampton|New Brunswick": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://hamptoncurling.ca/rental-space/"
+ },
+ "Curl Moncton|Moncton|New Brunswick": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://curlmoncton.ca/"
+ },
+ "Kent Curling|Rexton|New Brunswick": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://kentcurling.ca/contact/"
+ },
+ "Carleton Curling Club|Saint John|New Brunswick": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.carletoncurlingclub.com/ice-rentals"
+ },
+ "Thistle St. Andrews Curling Club|Saint John|New Brunswick": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://tsacurlingclub.com/curling/membership-fees/"
+ },
+ "Goose Bay Curling Club|Happy Valley-Goose Bay|Newfoundland and Labrador": {},
+ "Bally Haly Golf & Curling Club|St. John's|Newfoundland and Labrador": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.golfmax.net/websites/00622/main.shtml?Curling%20Rink%20Rental"
+ },
+ "St. John's Curling Club|St. John's|Newfoundland and Labrador": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.stjohnscurlingclub.com/"
+ },
+ "Fort Smith Curling and Winter Sports Centre|Fort Smith|Northwest Territories": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://www.fortsmith.ca/media/1659"
+ },
+ "Yellowknife Curling Club|Yellowknife|Northwest Territories": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://yellowknifecurling.com/facility-rental-information/"
+ },
+ "Brookfield Curling Club|Brookfield|Nova Scotia": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://brookfieldcurlingclub.com/"
+ },
+ "CFB Halifax Curling Club|Halifax|Nova Scotia": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://mail.cfbhalifaxcurling.com/index.php/ice-rentals"
+ },
+ "Halifax Curling Club|Halifax|Nova Scotia": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://mail.halifaxcurl.com/index.php/our-club/ice-a-club-rental-information"
+ },
+ "Strait Area Community Curling Club|Port Hawkesbury|Nova Scotia": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://saccc.ca/index.php/about-the-club/rental-information"
+ },
+ "Schooner Curling Club|Sydney|Nova Scotia": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.schoonercurlingclub.com/club-rentals.html"
+ },
+ "Windsor Curling Club|Windsor|Nova Scotia": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://windsorcurlingclub.ca/index.php/ice-rentals"
+ },
+ "Iqaluit Curling Club|Iqaluit|Nunavut": {},
+ "Alexandria Curling Club|Alexandria|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://alexandriacurlingclub.ca/"
+ },
+ "Bobcaygeon Curling Club|Bobcaygeon|Ontario": {},
+ "Chatham Granite Club|Chatham|Ontario": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://chathamgraniteclub.org/rentals/ice-rentals/"
+ },
+ "Durham Curling Club|Durham|Ontario": {},
+ "Haliburton Curling Club|Haliburton|Ontario": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://haliburtoncurlingclub.com/index.php/about/facility-rental"
+ },
+ "Lindsay Curling Club|Lindsay|Ontario": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://www.lindsaycurling.com/rental.html"
+ },
+ "Norwich District Curling Club|Norwich|Ontario": {},
+ "Carleton Heights Curling Club|Ottawa|Ontario": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://carletonheightscc.ca/chcc-general-information/rentals/"
+ },
+ "City View Curling Club|Ottawa|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://cityviewcurling.ca/index.php/rentals/ice-rentals"
+ },
+ "Cumberland Curling Club|Ottawa|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://cumberlandcurlingclub.ca/index.php/about-the-club/rental-information"
+ },
+ "Granite Curling Club of West Ottawa|Ottawa|Ontario": {
+  "rentals": false,
+  "rentals_source": "https://ottawagranite.com/index.php/our-club/ice-a-club-rental-information"
+ },
+ "Huntley Curling Club|Ottawa|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://huntleycurling.ca/index.php/rentals/banquet-hall-rentals"
+ },
+ "Manotick Curling Center|Ottawa|Ontario": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://manotickcurling.com/index.php/contact-us-basic/club-contacts"
+ },
+ "Perth Curling Club|Perth|Ontario": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://perthcurling.ca/index.php/rental-information"
+ },
+ "Simcoe Curling Club|Simcoe|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://simcoecurlingclub.ca/about-the-club/club-info/rentals"
+ },
+ "McIntyre Curling Centre|Timmins|Ontario": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://curlthemac.ca/club-info/club-rental/"
+ },
+ "Donalda Curling Club|Toronto|Ontario": {},
+ "East York Curling Club|Toronto|Ontario": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://eastyorkcurling.ca/index.php/facility-rental"
+ },
+ "Granite Club|Toronto|Ontario": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://www.graniteclub.com/event-services"
+ },
+ "High Park Club|Toronto|Ontario": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.highparkclub.com/About/Facilities"
+ },
+ "Royal Canadian Curling Club|Toronto|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://royalcanadiancurling.com/images/files/Special_Event_Files/Rental_info.pdf"
+ },
+ "Tam Heather Curling & Tennis Club|Toronto|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://tamheather.ca/curling-at-tam"
+ },
+ "Kitchener-Waterloo Granite Club|Waterloo|Ontario": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://kwgranite.com/index.php/28-club-info/index.php"
+ },
+ "Cornwall Curling Club|Cornwall|Prince Edward Island": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://cornwallcurling.com/rentals/"
+ },
+ "Crapaud Community Curling Club|Crapaud|Prince Edward Island": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://crapaud.curling.io/rentals"
+ },
+ "Club de curling de Riverbend|Alma|Quebec": {},
+ "Club de curling de Cowansville|Cowansville|Quebec": {},
+ "Le club de curling de Buckingham|Gatineau|Quebec": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://canadianadultsports.ca/quebec/sports/curling"
+ },
+ "Légion Royale Canadienne Succ.115|Hudson|Quebec": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://hudsonlegioncurlingclub.ca/index.php/en/home/club-ice-rental-info"
+ },
+ "Club de curling Bel-Aire|Mont-Saint-Hilaire|Quebec": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://clubs.curling.io/clubs/1309-club-de-curling-bel-aire"
+ },
+ "Club de curling Longue-Pointe|Montréal|Quebec": {},
+ "Club de curling le Royal Montreal|Montréal|Quebec": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://royalmontrealcurling.ca/images/PDFs/2024/Info_Packet_20240915_ENG.pdf"
+ },
+ "Club de curling Victoria de Québec|Québec|Quebec": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "http://www.ccv.qc.ca/"
+ },
+ "Le club de curling Jacques-Cartier|Québec|Quebec": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://voilaquebec.com/listing/club-de-curling-jacques-cartier/"
+ },
+ "Club de curling de Trois-Rivières|Trois-Rivières|Quebec": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://www.curlingtr.com/pages/1454"
+ },
+ "Birch Hills Curling Club|Birch Hills|Saskatchewan": {},
+ "Eston Curling Club|Eston|Saskatchewan": {},
+ "Leader Curling Club|Leader|Saskatchewan": {},
+ "Twin Rivers Curling Club|North Battleford|Saskatchewan": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.battlefordscurling.com/home.html"
+ },
+ "Prince Albert Golf & Curling Club|Prince Albert|Saskatchewan": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://clubs.curling.io/clubs/468-prince-albert-golf-curling-club"
+ },
+ "Caledonian Curling Club|Regina|Saskatchewan": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://callieclub.com/index.php/rental-information/ice-rental"
+ },
+ "Highland Curling Club|Regina|Saskatchewan": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://highlandcurlingclub.com/event-bookings/"
+ },
+ "CN Curling Club|Saskatoon|Saskatchewan": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://cncurlingclub.com/options/"
+ },
+ "Nutana Curling Club|Saskatoon|Saskatchewan": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.nutanacurlingclub.ca/_files/ugd/5c8043_00326c613f514151a3f1010b1b3b1861.pdf"
+ },
+ "Sutherland Curling Club|Saskatoon|Saskatchewan": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://curlsutherland.ca/rentals/"
+ },
+ "Whitehorse Curling Club|Whitehorse|Yukon": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://whitehorsecurlingclub.com/"
+ },
+ "Rocket City Curling Club|Huntsville|Alabama": {},
+ "Anchorage Curling Club|Anchorage|Alaska": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://anchorage.curling.io/pages"
+ },
+ "Fairbanks Curling Club|Fairbanks|Alaska": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://www.thefreelibrary.com/Interior+Conferences+and+Meetings%3A+Small-+and+mid-sized+venues+in...-a0542804892"
+ },
+ "Palmer Curling Club|Palmer|Alaska": {},
+ "Coyotes Curling Club|Tempe|Arizona": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://coyotescurling.com/corporate-learn-to-curls/"
+ },
+ "Curl San Diego|Carlsbad|California": {},
+ "Orange County Curling Club|Lakewood|California": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://occurling.com/"
+ },
+ "Hollywood Curling Club|Los Angeles|California": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://rocketreach.co/hollywood-curling-profile_b46acfd6fc5c8be6"
+ },
+ "San Francisco Bay Area Curling Club|Oakland|California": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://bayareacurling.com/learn-to-curl/group-events"
+ },
+ "Wine Country Curling Club|Roseville|California": {},
+ "Silicon Valley Curling Club|San Jose|California": {},
+ "SoCal Curling Club|Simi Valley|California": {},
+ "Granite Curling Club of California|Stockton|California": {},
+ "Aspen Curling Club|Aspen|Colorado": {},
+ "Denver Curling Club|Golden|Colorado": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://denvercurlingclub.com/index.php/curling/learn-to-curl-corporate"
+ },
+ "Rock Creek Curling|Lafayette|Colorado": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.rockcreekcurling.com/private-events/"
+ },
+ "Nutmeg Curling Club|Bridgeport|Connecticut": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://nutmegcurling.com/index.php/event-listings/corporate-curling-events"
+ },
+ "Norfolk Curling Club|Norfolk|Connecticut": {},
+ "Hartford Curling Club|West Hartford|Connecticut": {},
+ "Diamond State Curling Club|Newark|Delaware": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.degives.org/fundraisers/diamond-state-curling-club-do-more-24-delaware-2023"
+ },
+ "Orlando Curling Club|Kissimmee|Florida": {},
+ "Tampa Bay Curling Club|Wesley Chapel|Florida": {},
+ "Atlanta Curling Club|Atlanta|Georgia": {},
+ "Peachtree Curling Association|Marietta|Georgia": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://peachtreecurlingassociation.org/index.php/about/faqs"
+ },
+ "Boise Curling Club|Boise|Idaho": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://boisecurlingclub.org/index.php/learn-to-curl/corporate-events"
+ },
+ "Inland Northwest Curling Club|Coeur d'Alene|Idaho": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://inwcurling.com/learn-to-curls"
+ },
+ "Chicago Curling Club|Northbrook|Illinois": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://chicagocurlingclub.org/customPage.php/group-outings"
+ },
+ "Windy City Curling Club|Villa Park|Illinois": {},
+ "Fort Wayne Curling Club|Fort Wayne|Indiana": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://fortwaynecurling.com/index.php/club-information/private-corporate-events"
+ },
+ "Cedar Rapids Curling Club|Cedar Rapids|Iowa": {},
+ "Derby City Curling Club|Louisville|Kentucky": {},
+ "Belfast Curling Club|Belfast|Maine": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://ace.aaa.com/publications/travel/us-destinations/new-england/curling-clubs.html"
+ },
+ "Pine Tree Curling Club|Portland|Maine": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://ace.aaa.com/publications/travel/us-destinations/new-england/curling-clubs.html"
+ },
+ "Chesapeake Curling Club|Easton|Maryland": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://chesapeakecurling.org/"
+ },
+ "Potomac Curling Club|Laurel|Maryland": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://curldc.org/rentalsPage.php"
+ },
+ "North End Curling Club|Boston|Massachusetts": {},
+ "Cape Cod Curling Club|Falmouth|Massachusetts": {},
+ "Broomstones Curling Club|Wayland|Massachusetts": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://broomstones.com/calendar"
+ },
+ "Detroit Curling Club|Ferndale|Michigan": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://detroitcurlingclub.com/facility-rental/"
+ },
+ "Grand Rapids Curling Club|Grand Rapids|Michigan": {},
+ "Kalamazoo Curling Club|Kalamazoo|Michigan": {},
+ "Leelanau Curling Club|Maple City|Michigan": {},
+ "Midland Curling Club|Midland|Michigan": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.midlandcurls.org/rentals/"
+ },
+ "Petoskey Curling Club|Petoskey|Michigan": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.facebook.com/PetoskeyCurling/posts/pfbid026agnaNF6B92jM1kXTTJ8SHjR2UMVfTzM8bUNZeTSdJSrkGsPgBrJgX3Y6bPqueeCl"
+ },
+ "Traverse City Curling Club|Traverse City|Michigan": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://todointc.com/businesses/611f789c-572d-443f-b93e-c8193e13ee1d"
+ },
+ "Bemidji Curling Club|Bemidji|Minnesota": {},
+ "Four Seasons Curling Club|Blaine|Minnesota": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.fogertyarena.com/plan-an-event/"
+ },
+ "Brainerd Lakes Curling Association|Brainerd|Minnesota": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://brainerdcurling.org/facility-rental-fees/"
+ },
+ "Cambridge Curling Club|Cambridge|Minnesota": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.cambridgecurlingclub.com/index.php/new-event/rental-information"
+ },
+ "Chaska Curling Club|Chaska|Minnesota": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.chaskaeventcenter.com/"
+ },
+ "Duluth Curling Club|Duluth|Minnesota": {},
+ "Curl Mesabi|Eveleth|Minnesota": {
+  "rentals": true,
+  "rental_type": "facility",
+  "rentals_source": "https://www.curlmesabi.com/"
+ },
+ "St. Croix Curling Center|Lakeland|Minnesota": {},
+ "Dakota Curling Club|Lakeville|Minnesota": {},
+ "Mankato Curling Club|Mankato|Minnesota": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://mankatocurling.org/index.php/our-club/ice-a-club-rental-information"
+ },
+ "Owatonna Curling Club|Owatonna|Minnesota": {},
+ "Frogtown Curling Club|St. Paul|Minnesota": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://colrc.org/event/curling-with-brian-at-frogtown"
+ },
+ "St. Paul Curling Club|St. Paul|Minnesota": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://stpaulcurlingclub.org/index.php/about/facility/facility-rental"
+ },
+ "Kansas City Curling Club|Blue Springs|Missouri": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://kccurling.com/start-curling/sheet-rental"
+ },
+ "St. Louis Curling Club|Creve Coeur|Missouri": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://www.stlouiscurlingclub.org/index.php/curl-with-us/ltc/private-sessions"
+ },
+ "Billings Curling Club|Billings|Montana": {},
+ "Bozeman Curling Club|Bozeman|Montana": {},
+ "Missoula Curling Club|Missoula|Montana": {},
+ "Aksarben Curling Club|Omaha|Nebraska": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://curlaksarben.com/index.php/learn-to-curls/private-parties"
+ },
+ "CurlVegas|Las Vegas|Nevada": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://curlvegas.com/index.php/home/43-news"
+ },
+ "Plainfield Curling Club|South Plainfield|New Jersey": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://njcurling.org/index.php/28-club-info"
+ },
+ "Albany Curling Club|Albany|New York": {},
+ "Buffalo Curling Club|Buffalo|New York": {},
+ "Buffalo River Works|Buffalo|New York": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://buffaloriverworks.com/things-to-do/winter-spring/curling/"
+ },
+ "Ardsley Curling Club|Irvington|New York": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://ardsleycurling.com/images/LearnToCurl/acccurlingexperiences.pdf"
+ },
+ "Finger Lakes Curling Club|Ithaca|New York": {},
+ "Amherst Curling Club|Macedon|New York": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://amherstcurlingclub.com/rental-information"
+ },
+ "Rochester Curling Club|Rochester|New York": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://rochestercurling.org/index.php/club-calendar/eventsbyday/2026/11/17/44"
+ },
+ "Schenectady Curling Club|Schenectady|New York": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://schenectadycurlingclub.us/index.php/2-uncategorised?start=24"
+ },
+ "Long Island Curling Club|Syosset|New York": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://licurling.org/index.php/curl-with-us/ltc/private-sessions"
+ },
+ "Utica Curling Club|Whitesboro|New York": {},
+ "Triangle Curling Club|Durham|North Carolina": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://trianglecurling.com/article/team-building-group-events"
+ },
+ "Capital Curling Club|Bismarck|North Dakota": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://www.capitalcurlingclub.org/group-events--office-parties.html"
+ },
+ "Fargo-Moorhead Curling Club|Fargo|North Dakota": {},
+ "Grand Forks Curling Club|Grand Forks|North Dakota": {},
+ "Columbus Curling Club|Columbus|Ohio": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://columbuscurling.com/index.php/private-outings"
+ },
+ "Cincinnati Curling Club|West Chester|Ohio": {},
+ "Tulsa Curling Club|Tulsa|Oklahoma": {},
+ "Evergreen Curling Club|Beaverton|Oregon": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://akta.pro/company-profiles/004dwqg/evergreen-curling-club"
+ },
+ "Bend Curling Club|Bend|Oregon": {},
+ "Pittsburgh Curling Club|McKees Rocks|Pennsylvania": {},
+ "Philadelphia Curling Club|Paoli|Pennsylvania": {},
+ "Ocean State Curling Club|Smithfield|Rhode Island": {},
+ "Charleston Curling Club|North Charleston|South Carolina": {},
+ "Sioux Falls Curling Club|Sioux Falls|South Dakota": {},
+ "Nashville Curling Club|Nashville|Tennessee": {},
+ "Lone Star Curling Club|Austin|Texas": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://lonestarcurling.com/try-curling/frequently-asked-questions/"
+ },
+ "Curling Club of Houston|Houston|Texas": {},
+ "Dallas/Fort Worth Curling Club|Irving|Texas": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://dfwcurling.com/index.php/curling/private-events"
+ },
+ "Park City Curling Club|Park City|Utah": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://parkcitycurlingclub.com/learn-to-curl/"
+ },
+ "Curling Club of Virginia|Richmond|Virginia": {},
+ "Granite Curling Club of Seattle|Seattle|Washington": {},
+ "Appleton Curling Club|Appleton|Wisconsin": {},
+ "Milwaukee Curling Club|Cedarburg|Wisconsin": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://milwaukeecurlingclub.com/rentalsPage.php"
+ },
+ "Eau Claire Curling Club|Eau Claire|Wisconsin": {},
+ "Green Bay Curling Club|Green Bay|Wisconsin": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://curlgb.com/data/115/documents/Rentals/2025_Non_Profit_Rental_Form.pdf"
+ },
+ "Kettle Moraine Curling Club|Hartland|Wisconsin": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://kmcurlingclub.com/corporate-team-building-faq/"
+ },
+ "Madison Curling Club|McFarland|Wisconsin": {},
+ "Racine Curling Club|Racine|Wisconsin": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://racinecurlingclub.com/try-curling/group-rentals/"
+ },
+ "Rice Lake Curling Club|Rice Lake|Wisconsin": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://ricelakecurling.org/index.php/rental-information"
+ },
+ "Superior Curling Club|Superior|Wisconsin": {
+  "rentals": true,
+  "rental_type": "both",
+  "rentals_source": "https://superiorcurlingclub.com/index.php/curling/rental-information-3"
+ },
+ "Wausau Curling Club|Wausau|Wisconsin": {},
+ "Wauwatosa Curling Club|Wauwatosa|Wisconsin": {
+  "rentals": true,
+  "rental_type": "ice",
+  "rentals_source": "https://wauwatosacurlingclub.com/index.php/74-news/607-open-ice"
+ },
+ "Casper Curling Club|Casper|Wyoming": {}
 }

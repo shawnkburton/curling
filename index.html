@@ -27,6 +27,8 @@
       <li><strong id="stat-clubs">1,362</strong> clubs &amp; facilities</li>
       <li><strong>3</strong> countries</li>
       <li><strong>57</strong> Facebook groups</li>
+      <li><strong id="stat-stores">36</strong> equipment stores</li>
+      <li><strong id="stat-rentals">136</strong> clubs with rentals</li>
     </ul>
     <p class="hero-cta"><a class="header-link" href="create.html">Create your club site — yourclub.curling.com</a> <a class="header-link secondary fb-link" href="https://www.facebook.com/profile.php?id=61597494717293" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg> Connect on Facebook</a></p>
   </div>
@@ -70,6 +72,10 @@
       <label><input type="checkbox" id="attr-wheelchair"> Wheelchair</label>
       <label><input type="checkbox" id="attr-stick"> Stick curling</label>
       <label><input type="checkbox" id="attr-rentals"> Rentals</label>
+      <span class="checks" role="group" aria-label="Map layers">
+        <label><input type="checkbox" id="layer-clubs" checked> Clubs</label>
+        <label><input type="checkbox" id="layer-stores"> Equipment stores</label>
+      </span>
       <button type="button" id="near-me">Near me</button>
       <span class="view-toggle" role="group" aria-label="Directory view">
         <button type="button" id="view-list" aria-pressed="true">List</button>
@@ -81,12 +87,18 @@
     <p class="note" id="near-me-status" role="status"></p>
     <div id="map-wrap" hidden>
       <div id="map" aria-label="Map of North America with curling club locations"></div>
+      <p class="note" id="map-legend">Legend: blue pins = clubs (clustered), orange pins = equipment stores. Tick “Rentals” to show only clubs confirmed to offer rentals.</p>
       <p class="note" id="map-note">Approximate locations: plotted by street address where known, otherwise by city.</p>
       <p class="note" id="map-fallback" hidden>Map tiles could not be loaded — the list view still works with the same filters.</p>
     </div>
     <p id="result-count" role="status" aria-live="polite"></p>
     <div id="results" class="grid"></div>
     <button id="show-more" type="button" hidden>Show more clubs</button>
+    <div id="stores-section" hidden>
+      <h3>Equipment stores</h3>
+      <p class="note" id="stores-note"></p>
+      <div id="stores" class="grid"></div>
+    </div>
   </section>
 
   <section class="newsletter" aria-labelledby="newsletter-heading">

@@ -164,5 +164,18 @@
     "street": 239,
     "province": 4
   },
-  "sheets_known": 8
+  "sheets_known": 8,
+  "rentals_confirmed": 136,
+  "store_count": 36,
+  "stores_physical": 29,
+  "stores_by_country": {
+    "Canada": 25,
+    "USA": 11
+  },
+  "stores_by_type": {
+    "online_only": 7,
+    "club_pro_shop": 4,
+    "specialist": 21,
+    "general": 4
+  }
 }

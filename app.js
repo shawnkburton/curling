@@ -1,19 +1,22 @@
 "use strict";
 const PAGE = 60;
-let clubs = [], groups = [], stats = null, shown = PAGE, filtered = [], view = 'list', userPos = null;
+let clubs = [], groups = [], stores = [], stats = null, shown = PAGE, filtered = [], filteredStores = [], view = 'list', userPos = null;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 async function load() {
-  const [c, g, s] = await Promise.all([
+  const [c, g, s, st] = await Promise.all([
     fetch("data/clubs.json").then(r => r.json()),
     fetch("data/groups.json").then(r => r.json()),
     fetch("data/stats.json").then(r => r.json()),
+    fetch("data/stores.json").then(r => r.json()).catch(() => []),
   ]);
-  clubs = c; groups = g; stats = s;
+  clubs = c; groups = g; stats = s; stores = st;
   $("tagline").textContent = `${stats.club_count.toLocaleString()} curling clubs and facilities across North America`;
   const statClubs = $("stat-clubs"); if (statClubs) statClubs.textContent = stats.club_count.toLocaleString();
+  if ($("stat-stores") && stats.store_count) $("stat-stores").textContent = stats.store_count.toLocaleString();
+  if ($("stat-rentals") && stats.rentals_confirmed) $("stat-rentals").textContent = stats.rentals_confirmed.toLocaleString();
   $("generated").textContent = `Data generated ${stats.generated}.`;
   const countrySel = $("country");
   for (const country of ["Canada", "USA", "Mexico"]) {
@@ -27,7 +30,7 @@ async function load() {
   renderGroups();
   const known = clubs.filter(c => c.sheets).length;
   $('sheets-note').textContent =
-    `Sheets & facility details are being collected — shown where known (${known} clubs so far). Filters match known values only.`;
+    `Sheets & facility details are being collected — shown where known (${known} clubs with sheet counts; rentals confirmed for ${stats.rentals_confirmed || 0} clubs so far, checked sample not a census). Filters match known values only.`;
   const subProv = $('sub-province');
   for (const country of ["Canada", "USA", "Mexico"]) {
     const regions = stats.by_province_by_country[country];
@@ -88,6 +91,10 @@ function applyFilters() {
     (!minSheets || (c.sheets && c.sheets >= minSheets)) &&
     attrs.every(f => c[f] === true)
   );
+  filteredStores = stores.filter(s =>
+    (!country || s.country === country) &&
+    (!prov || s.province === prov) &&
+    (!q || s.name.toLowerCase().includes(q) || (s.city||'').toLowerCase().includes(q)));
   const sort = userPos ? "near" : $("sort").value;
   const by = {
     province: (a, b) => ({"Canada":0,"USA":1,"Mexico":2}[a.country]??9)-({"Canada":0,"USA":1,"Mexico":2}[b.country]??9) || a.province.localeCompare(b.province) || a.city.localeCompare(b.city) || a.name.localeCompare(b.name),
@@ -97,7 +104,7 @@ function applyFilters() {
   }[sort];
   filtered.sort(by);
   shown = PAGE;
-  renderResults();
+  renderResults(); renderStores();
   if (view === "map") renderMap();
 }
 
@@ -107,7 +114,7 @@ function badges(c) {
   if (c.learn_to_curl) b.push("Learn-to-curl");
   if (c.wheelchair) b.push("Wheelchair");
   if (c.stick_curling) b.push("Stick");
-  if (c.rentals) b.push("Rentals");
+  if (c.rentals) b.push(c.rental_type && c.rental_type !== "facility" ? `Rentals (${c.rental_type})` : "Rentals");
   if (c.website) b.push("Website");
   if (c.email) b.push("Email");
   if (c.phone) b.push("Phone");
@@ -129,6 +136,20 @@ function renderResults() {
     el.addEventListener("click", () => showDetail(slice[Number(el.dataset.idx)])));
 }
 
+function renderStores() {
+  const show = $('layer-stores').checked;
+  $('stores-section').hidden = !show;
+  if (!show) return;
+  const online = filteredStores.filter(s => s.type === 'online_only').length;
+  $('stores-note').textContent = `${filteredStores.length} equipment store${filteredStores.length===1?'':'s'} match (${online} online-only, no map pin). Specialist and documented curling-department stores only.`;
+  $('stores').innerHTML = filteredStores.map(s => `
+    <article class="card"><h3>${s.website ? `<a href="${esc(s.website)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}</h3>
+    <p>${esc([s.city, s.province, s.country].filter(Boolean).join(', '))}${s.type==='online_only' ? ' · Online only' : ''}</p>
+    ${s.address ? `<p class="muted">${esc(s.address)}</p>` : ''}
+    ${s.phone ? `<p class="muted">${esc(s.phone)}</p>` : ''}
+    <div class="badges"><span class="badge">${esc(s.type.replace(/_/g,' '))}</span>${s.brands ? `<span class="badge">${esc(s.brands)}</span>` : ''}</div></article>`).join('')
+    || '<p class="muted">No equipment stores match those filters.</p>';
+}
 function showDetail(c) {
   const rows = [
     ["Location", `${c.city}, ${c.province}, ${c.country}`],
@@ -179,7 +200,7 @@ function renderGroups() {
 
 $("country").addEventListener("input", () => { populateProvinces(); applyFilters(); });
 for (const id of ["q", "province", "sort", "has-website", "has-email", "has-phone",
-                  "min-sheets", "attr-learn", "attr-wheelchair", "attr-stick", "attr-rentals"])
+                  "min-sheets", "attr-learn", "attr-wheelchair", "attr-stick", "attr-rentals", "layer-clubs", "layer-stores"])
   $(id).addEventListener("input", applyFilters);
 $("show-more").addEventListener("click", () => { shown += PAGE; renderResults(); });
 $("detail-close").addEventListener("click", () => $("detail").close());
@@ -234,7 +255,7 @@ function setView(v) {
 // Interactive map: Leaflet (vendored) + OpenStreetMap tiles, lazy-loaded
 // only when Map view is first opened. Tiles are fetched by the browser for
 // normal browsing only; nothing is bulk-downloaded.
-let leafletMap = null, clusterLayer = null, userMarker = null;
+let leafletMap = null, clusterLayer = null, storeLayer = null, userMarker = null;
 let leafletLoading = null, lastFitProvince = null, centerOnUserPending = false;
 const PRECISION_NOTE = {address: "Plotted by street address (approx.)",
   street: "Plotted by street (approx.)", city: "Plotted by city (approx.)",
@@ -276,6 +297,7 @@ function initMap() {
   tiles.addTo(leafletMap);
   clusterLayer = L.markerClusterGroup({showCoverageOnHover: false, maxClusterRadius: 60});
   leafletMap.addLayer(clusterLayer);
+  storeLayer = L.layerGroup(); leafletMap.addLayer(storeLayer);
 }
 
 function clubPopup(c) {
@@ -296,7 +318,7 @@ async function renderMap() {
   const byPrecision = {};
   for (const c of pts) byPrecision[c.coord_precision] = (byPrecision[c.coord_precision] || 0) + 1;
   $('map-note').textContent =
-    `Approximate locations for ${pts.length.toLocaleString()} clubs: ` +
+    `Approximate locations for ${($('layer-clubs').checked ? pts.length : 0).toLocaleString()} clubs and ${($('layer-stores').checked ? filteredStores.filter(s=>s.lat).length : 0).toLocaleString()} equipment stores: ` +
     `${(byPrecision.address || 0).toLocaleString()} by street address, ` +
     `${(byPrecision.street || 0).toLocaleString()} by street, ` +
     `${(byPrecision.city || 0).toLocaleString()} by city, ` +
@@ -304,8 +326,18 @@ async function renderMap() {
     'Click a cluster to zoom in, a pin for club details.';
   if (!(await loadLeaflet())) { $('map-fallback').hidden = false; return; }
   if (!leafletMap) initMap();
-  clusterLayer.clearLayers();
-  for (const c of pts) {
+  clusterLayer.clearLayers(); storeLayer.clearLayers();
+  const showClubs = $('layer-clubs').checked, showStores = $('layer-stores').checked;
+  const storePts = showStores ? filteredStores.filter(s => s.lat && s.lng) : [];
+  for (const s of storePts) {
+    const icon = L.divIcon({className: 'store-pin', html: '<span style="background:#e87722;color:#fff;border:2px solid #fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.4)">$</span>', iconSize: [22,22], iconAnchor: [11,11]});
+    const m = L.marker([s.lat, s.lng], {icon, title: `${s.name}, ${s.city}`});
+    m.bindPopup(`<strong>${esc(s.name)}</strong><br>${esc(s.type.replace(/_/g,' '))}<br>${esc([s.address, s.city, s.province, s.country].filter(Boolean).join(', '))}` +
+      (s.phone ? `<br>${esc(s.phone)}` : '') +
+      (s.website ? `<br><a href="${esc(s.website)}" target="_blank" rel="noopener">Website</a>` : ''));
+    storeLayer.addLayer(m);
+  }
+  for (const c of (showClubs ? pts : [])) {
     const m = L.marker([c.lat, c.lng], {title: `${c.name}, ${c.city}`});
     m.bindPopup(clubPopup(c));
     clusterLayer.addLayer(m);

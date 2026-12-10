@@ -25,6 +25,8 @@ GEOCODE_CACHE = HERE.parent / "hidden_files" / "geocode-cache.json"
 GEOCODE_CACHE_US = HERE.parent / "hidden_files" / "north-america" / "geocode-cache-us.json"
 CITY_COORDS = DATA_DIR / "city-coords.json"
 CLUB_ATTRIBUTES = DATA_DIR / "club-attributes.json"
+STORES_CSV = FILES / "curling-equipment-stores.csv"
+STORES_GEOCODE_CACHE = HERE.parent / "hidden_files" / "stores-geocode-cache.json"
 # Approximate province/territory centroids, last-resort map placement only.
 PROVINCE_CENTROIDS = {
     "Alberta": (54.5, -115.0), "British Columbia": (54.0, -125.0),
@@ -38,7 +40,7 @@ PROVINCE_CENTROIDS = {
     "New Jersey": (40.2, -74.7), "New York": (43.0, -75.5),
     "North Dakota": (47.5, -100.5), "Estado de México": (19.3, -99.6),
 }
-ATTRIBUTE_FIELDS = ["sheets", "learn_to_curl", "wheelchair", "stick_curling", "rentals"]
+ATTRIBUTE_FIELDS = ["sheets", "learn_to_curl", "wheelchair", "stick_curling", "rentals", "rental_type"]
 
 
 def load_json(path, default):
@@ -163,6 +165,31 @@ def main():
                 })
     groups.sort(key=lambda g: (-g["member_count"], g["name"].lower()))
 
+    stores = []
+    store_geo = load_json(STORES_GEOCODE_CACHE, {})
+    if STORES_CSV.exists():
+        with STORES_CSV.open(newline="", encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f):
+                name, city = clean(row.get("store_name")), clean(row.get("city"))
+                province, country = clean(row.get("province_state")), clean(row.get("country"))
+                address, stype = clean(row.get("street_address")), clean(row.get("type"))
+                lat = lng = None; precision = "none"
+                if stype != "online_only" and address:
+                    geo = store_geo.get(geocode_key(address, city, province, country)) or {}
+                    res = geo.get("result") if isinstance(geo, dict) else None
+                    if res and res.get("lat") is not None:
+                        lat, lng, precision = res["lat"], res["lng"], res.get("precision") or "address"
+                    elif f"{city}|{province}|{country}" in city_coords:
+                        lat, lng = city_coords[f"{city}|{province}|{country}"]; precision = "city"
+                    elif f"{city}|{province}" in city_coords:
+                        lat, lng = city_coords[f"{city}|{province}"]; precision = "city"
+                stores.append({"name": name, "type": stype, "country": country,
+                    "province": province, "city": city, "address": address,
+                    "lat": lat, "lng": lng, "coord_precision": precision,
+                    "website": normalize_url(row.get("website")),
+                    "email": clean(row.get("public_email")), "phone": clean(row.get("public_phone")),
+                    "brands": clean(row.get("brands_carried")),
+                    "source_url": normalize_url(row.get("source_url"))})
     by_province = collections.Counter(c["province"] for c in clubs)
     by_country = collections.Counter(c["country"] for c in clubs)
     by_province_by_country = {}
@@ -184,16 +211,23 @@ def main():
         "by_verification": dict(collections.Counter(c["verification"] for c in clubs)),
         "coord_precision": dict(collections.Counter(c["coord_precision"] for c in clubs)),
         "sheets_known": sum(1 for c in clubs if c["sheets"]),
+        "rentals_confirmed": sum(1 for c in clubs if c["rentals"] is True),
+        "store_count": len(stores),
+        "stores_physical": sum(1 for s_ in stores if s_["lat"] is not None),
+        "stores_by_country": dict(collections.Counter(s_["country"] for s_ in stores)),
+        "stores_by_type": dict(collections.Counter(s_["type"] for s_ in stores)),
     }
 
     (DATA_DIR / "clubs.json").write_text(json.dumps(clubs, ensure_ascii=False), encoding="utf-8")
+    (DATA_DIR / "stores.json").write_text(json.dumps(stores, ensure_ascii=False), encoding="utf-8")
     (DATA_DIR / "groups.json").write_text(json.dumps(groups, ensure_ascii=False), encoding="utf-8")
     (DATA_DIR / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"clubs: {len(clubs)}  groups: {len(groups)}")
     print(f"with website/email/phone/address: {stats['with_website']}/{stats['with_email']}/{stats['with_phone']}/{stats['with_address']}")
     print(f"personal contact fields withheld: {withheld}")
-    print(f"wrote {DATA_DIR}/clubs.json, groups.json, stats.json")
+    print(f"stores: {len(stores)} physical-pinned: {stats['stores_physical']} rentals confirmed: {stats['rentals_confirmed']}")
+    print(f"wrote {DATA_DIR}/clubs.json, groups.json, stores.json, stats.json")
 
 
 if __name__ == "__main__":
