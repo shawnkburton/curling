@@ -181,3 +181,26 @@ $("create-form").addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
+
+// Add European country/region options from directory stats (static
+// North America options above remain as fallback if fetch fails).
+(async () => {
+  try {
+    const stats = await fetch("data/stats.json").then(r => r.json());
+    const na = ["Canada", "USA", "Mexico"];
+    const sel = $("province");
+    const existing = new Set([...sel.querySelectorAll("optgroup")].map(g => g.label));
+    for (const country of Object.keys(stats.by_country).filter(c => !na.includes(c)).sort()) {
+      if (existing.has(country)) continue;
+      const group = document.createElement("optgroup"); group.label = country;
+      const regions = Object.keys(stats.by_province_by_country[country] || {}).filter(Boolean);
+      for (const region of (regions.length ? regions : [country])) {
+        const o = document.createElement("option");
+        o.value = region === country ? country : `${region}, ${country}`;
+        o.textContent = region;
+        group.appendChild(o);
+      }
+      sel.appendChild(group);
+    }
+  } catch { /* keep static options */ }
+})();

@@ -20,11 +20,12 @@ import unicodedata
 
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE.parent / "files"
-CLUBS_CSV = FILES / "north-america-curling-clubs.csv"
+CLUBS_CSV = FILES / "north-america-europe-curling-clubs.csv"
 GROUPS_CSV = FILES / "facebook-curling-groups.csv"
 DATA_DIR = HERE / "data"
 GEOCODE_CACHE = HERE.parent / "hidden_files" / "geocode-cache.json"
 GEOCODE_CACHE_US = HERE.parent / "hidden_files" / "north-america" / "geocode-cache-us.json"
+GEOCODE_CACHE_EUROPE = HERE.parent / "hidden_files" / "europe" / "geocode-cache.json"
 CITY_COORDS = DATA_DIR / "city-coords.json"
 CLUB_ATTRIBUTES = DATA_DIR / "club-attributes.json"
 STORES_CSV = FILES / "curling-equipment-stores.csv"
@@ -42,7 +43,39 @@ PROVINCE_CENTROIDS = {
     # US state / Mexican state centroids, last-resort only.
     "New Jersey": (40.2, -74.7), "New York": (43.0, -75.5),
     "North Dakota": (47.5, -100.5), "Estado de México": (19.3, -99.6),
+    # Scottish Curling RCCC areas (most Scottish clubs list area, not city).
+    "Area 1 (Ayrshire)": (55.45, -4.6),
+    "Area 2 (Galloway & Rhins of Galloway)": (54.9, -4.7),
+    "Area 3 (Dumfriesshire & Stewartry)": (55.1, -3.8),
+    "Area 4 (Border)": (55.55, -2.8),
+    "Area 5 (Argyll & Renfrewshire)": (56.0, -5.0),
+    "Area 6 (Bigar District & Upper Clydesdale, Lanarkshire)": (55.65, -3.8),
+    "Area 7 (Dunbartonshire & Glasgow)": (55.95, -4.45),
+    "Area 8 (East Lothian, Midlothian, Peeblesshire)": (55.85, -3.1),
+    "Area 9 (Central, Forth & Endrick, Stirlingshire, West Lothian)": (56.05, -4.0),
+    "Area 10 (Cupar, East of Fife, West of Fife, Loch Leven)": (56.25, -3.1),
+    "Area 11 (Atholl, Breadalbane, Perth & District, Strathmore, Upper Strathearn)": (56.55, -3.9),
+    "Area 12 (Angus, Dundee & District, North and South Esk, North-Eastern)": (56.7, -2.7),
+    "Area 13 (Grampian, Inverness, Moray, Ross & Cromarty, Sutherland)": (57.6, -4.2),
 }
+# Country centroids, last-resort map placement only (precision "country").
+COUNTRY_CENTROIDS = {
+    "Canada": (56.1, -106.3), "USA": (39.8, -98.6), "Mexico": (23.6, -102.6),
+    "Scotland": (57.0, -4.2), "England": (52.6, -1.5), "Wales": (52.4, -3.7),
+    "Ireland": (53.4, -8.2), "Sweden": (62.0, 15.0), "Norway": (64.5, 11.5),
+    "Denmark": (56.2, 10.0), "Finland": (63.2, 26.0), "Iceland": (65.0, -18.7),
+    "Switzerland": (46.8, 8.2), "Germany": (51.1, 10.4), "Austria": (47.6, 14.1),
+    "Netherlands": (52.2, 5.3), "Belgium": (50.6, 4.6), "Luxembourg": (49.8, 6.1),
+    "France": (46.6, 2.5), "Italy": (42.8, 12.8), "Spain": (40.2, -3.6),
+    "Andorra": (42.55, 1.6), "Croatia": (45.3, 16.4), "Slovenia": (46.1, 15.0),
+    "Serbia": (44.0, 20.8), "Bosnia and Herzegovina": (43.9, 17.7),
+    "Czechia": (49.8, 15.5), "Poland": (52.1, 19.4), "Hungary": (47.2, 19.5),
+    "Slovakia": (48.7, 19.7), "Romania": (45.9, 25.0), "Bulgaria": (42.8, 25.5),
+    "Estonia": (58.7, 25.0), "Latvia": (56.9, 24.9), "Lithuania": (56.0, 23.9),
+    "Russia": (60.0, 90.0), "Belarus": (53.7, 27.9), "Ukraine": (49.0, 31.5),
+    "Kazakhstan": (48.2, 66.9), "Monaco": (43.74, 7.42), "Turkey": (39.0, 35.2),
+}
+NORTH_AMERICA = {"Canada", "USA", "Mexico"}
 ATTRIBUTE_FIELDS = ["sheets", "learn_to_curl", "wheelchair", "stick_curling", "rentals", "rental_type"]
 
 
@@ -212,6 +245,7 @@ def main():
     clubs = []
     geocodes = load_json(GEOCODE_CACHE, {})
     geocodes.update(load_json(GEOCODE_CACHE_US, {}))
+    geocodes.update(load_json(GEOCODE_CACHE_EUROPE, {}))
     city_coords = load_json(CITY_COORDS, {})
     attributes = load_json(CLUB_ATTRIBUTES, {})
     with CLUBS_CSV.open(newline="", encoding="utf-8-sig") as f:
@@ -245,6 +279,9 @@ def main():
                 precision = "city"
             elif province in PROVINCE_CENTROIDS:
                 lat, lng = PROVINCE_CENTROIDS[province]
+            elif country in COUNTRY_CENTROIDS:
+                lat, lng = COUNTRY_CENTROIDS[country]
+                precision = "country"
             seeded = attributes.get(f"{name}|{city}|{province}", {})
             # CSV columns win over seeded values when present.
             def attr(field):
@@ -275,8 +312,7 @@ def main():
                 "source_name": clean(row.get("source_name")),
                 "source_url": normalize_url(row.get("source_url")),
             })
-    country_order = {"Canada": 0, "USA": 1, "Mexico": 2}
-    clubs.sort(key=lambda c: (country_order.get(c["country"], 9), c["province"], c["city"], c["name"]))
+    clubs.sort(key=lambda c: (0 if c["country"] in NORTH_AMERICA else 1, c["country"], c["province"], c["city"], c["name"]))
 
     groups = []
     if GROUPS_CSV.exists():
@@ -339,6 +375,10 @@ def main():
         "personal_contact_fields_withheld": withheld,
         "by_province": dict(sorted(by_province.items())),
         "by_country": dict(by_country),
+        "by_continent": {
+            "North America": sum(n for ctry, n in by_country.items() if ctry in NORTH_AMERICA),
+            "Europe": sum(n for ctry, n in by_country.items() if ctry not in NORTH_AMERICA),
+        },
         "by_province_by_country": by_province_by_country,
         "by_verification": dict(collections.Counter(c["verification"] for c in clubs)),
         "coord_precision": dict(collections.Counter(c["coord_precision"] for c in clubs)),

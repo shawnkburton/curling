@@ -4,6 +4,13 @@ let clubs = [], groups = [], stores = [], bonspiels = [], stats = null, shown = 
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NA_COUNTRIES = ["Canada", "USA", "Mexico"];
+const CONTINENTS = {"North America": NA_COUNTRIES, "Europe": []};
+// Europe list is filled from stats in load() so new countries appear automatically.
+function allCountries() {
+  return [...NA_COUNTRIES, ...Object.keys(stats.by_country).filter(c => !NA_COUNTRIES.includes(c)).sort()];
+}
+const loc = (...parts) => parts.filter(Boolean).join(", ");
 
 async function load() {
   const [c, g, s, st, bs] = await Promise.all([
@@ -14,7 +21,8 @@ async function load() {
     fetch("data/bonspiels.json").then(r => r.ok ? r.json() : []).catch(() => []),
   ]);
   clubs = c; groups = g; stats = s; stores = st; bonspiels = bs;
-  $("tagline").textContent = `${stats.club_count.toLocaleString()} curling clubs and facilities across North America`;
+  CONTINENTS["Europe"] = Object.keys(stats.by_country).filter(x => !NA_COUNTRIES.includes(x)).sort();
+  $("tagline").textContent = `${stats.club_count.toLocaleString()} curling clubs and facilities across North America and Europe`;
   const statClubs = $("stat-clubs"); if (statClubs) statClubs.textContent = stats.club_count.toLocaleString();
   if ($("stat-stores") && stats.store_count) $("stat-stores").textContent = stats.store_count.toLocaleString();
   if ($("stat-rentals") && stats.rentals_confirmed) $("stat-rentals").textContent = stats.rentals_confirmed.toLocaleString();
@@ -22,12 +30,19 @@ async function load() {
     (stats.bonspiel_count ?? bonspiels.length).toLocaleString();
   $("generated").textContent = `Data generated ${stats.generated}.`;
   const countrySel = $("country");
-  for (const country of ["Canada", "USA", "Mexico"]) {
-    if (!stats.by_country[country]) continue;
-    const o = document.createElement("option");
-    o.value = country; o.textContent = `${country} (${stats.by_country[country].toLocaleString()})`;
-    countrySel.appendChild(o);
+  for (const [continent, countries] of Object.entries(CONTINENTS)) {
+    const present = countries.filter(c => stats.by_country[c]);
+    if (!present.length) continue;
+    const group = document.createElement("optgroup"); group.label = continent;
+    for (const country of present) {
+      const o = document.createElement("option");
+      o.value = country; o.textContent = `${country} (${stats.by_country[country].toLocaleString()})`;
+      group.appendChild(o);
+    }
+    countrySel.appendChild(group);
   }
+  const statCountries = $("stat-countries");
+  if (statCountries) statCountries.textContent = Object.keys(stats.by_country).length;
   populateProvinces();
   populateBonspielFilters();
   renderBonspiels();
@@ -38,11 +53,14 @@ async function load() {
   $('sheets-note').textContent =
     `Sheets & facility details are being collected — shown where known (${known} clubs with sheet counts; rentals confirmed for ${stats.rentals_confirmed || 0} clubs so far, checked sample not a census). Filters match known values only.`;
   const subProv = $('sub-province');
-  for (const country of ["Canada", "USA", "Mexico"]) {
-    const regions = stats.by_province_by_country[country];
-    if (!regions) continue;
+  for (const country of allCountries()) {
+    const regions = Object.keys(stats.by_province_by_country[country] || {}).filter(Boolean);
     const group = document.createElement('optgroup'); group.label = country;
-    for (const region of Object.keys(regions)) {
+    if (!regions.length) {
+      const o = document.createElement('option');
+      o.value = country; o.textContent = country; group.appendChild(o);
+    }
+    for (const region of regions) {
       const o = document.createElement('option');
       o.value = `${region}, ${country}`; o.textContent = region; group.appendChild(o);
     }
@@ -64,12 +82,13 @@ function populateProvinces() {
   const sel = $("province");
   const current = sel.value;
   const country = $("country").value;
-  sel.innerHTML = '<option value="">All provinces / states</option>';
-  const countries = country ? [country] : ["Canada", "USA", "Mexico"];
+  sel.innerHTML = '<option value="">All provinces / states / regions</option>';
+  const countries = country ? [country] : allCountries();
   for (const ctry of countries) {
     const regions = stats.by_province_by_country[ctry] || {};
     const group = document.createElement("optgroup"); group.label = ctry;
     for (const [prov, n] of Object.entries(regions)) {
+      if (!prov) continue;
       const o = document.createElement("option");
       o.value = prov; o.textContent = `${prov} (${n})`;
       group.appendChild(o);
@@ -103,7 +122,7 @@ function applyFilters() {
     (!q || s.name.toLowerCase().includes(q) || (s.city||'').toLowerCase().includes(q)));
   const sort = userPos ? "near" : $("sort").value;
   const by = {
-    province: (a, b) => ({"Canada":0,"USA":1,"Mexico":2}[a.country]??9)-({"Canada":0,"USA":1,"Mexico":2}[b.country]??9) || a.province.localeCompare(b.province) || a.city.localeCompare(b.city) || a.name.localeCompare(b.name),
+    province: (a, b) => (NA_COUNTRIES.includes(a.country)?0:1)-(NA_COUNTRIES.includes(b.country)?0:1) || a.country.localeCompare(b.country) || a.province.localeCompare(b.province) || a.city.localeCompare(b.city) || a.name.localeCompare(b.name),
     name: (a, b) => a.name.localeCompare(b.name),
     city: (a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name),
     near: (a, b) => distanceKm(userPos, a) - distanceKm(userPos, b),
@@ -134,7 +153,7 @@ function renderResults() {
   $("results").innerHTML = slice.map((c, i) => `
     <button type="button" class="card" data-idx="${i}" aria-label="Details for ${esc(c.name)}">
       <h3>${esc(c.name)}</h3>
-      <p>${esc(c.city)}, ${esc(c.province)}, ${esc(c.country)}</p>
+      <p>${esc(loc(c.city, c.province, c.country))}</p>
       ${badges(c)}
     </button>`).join("") || `<p class="muted">No clubs match those filters.</p>`;
   $("show-more").hidden = shown >= filtered.length;
@@ -158,14 +177,14 @@ function renderStores() {
 }
 function showDetail(c) {
   const rows = [
-    ["Location", `${c.city}, ${c.province}, ${c.country}`],
+    ["Location", loc(c.city, c.province, c.country)],
     ["Address", c.address],
     ["Sheets", c.sheets ? String(c.sheets) : ""],
     ["Facilities", [["learn_to_curl","Learn-to-curl"],["wheelchair","Wheelchair curling"],
       ["stick_curling","Stick curling"],["rentals","Ice / facility rentals"]]
       .filter(([f]) => c[f] === true).map(([, label]) => label).join(" · ")],
     ["Map location", {address:"By street address (approx.)", street:"By street (approx.)",
-      city:"By city (approx.)", province:"By province (approx.)"}[c.coord_precision] || ""],
+      city:"By city (approx.)", province:"By region (approx.)", country:"By country (approx.)"}[c.coord_precision] || ""],
     ["Website", c.website ? `<a href="${esc(c.website)}" target="_blank" rel="noopener">${esc(c.website.replace(/^https?:\/\//, ""))}</a>` : ""],
     ["Email", c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""],
     ["Phone", c.phone ? `<a href="tel:${esc(c.phone.replace(/[^+\d]/g, ""))}">${esc(c.phone)}</a>` : ""],
@@ -245,7 +264,7 @@ function populateBonspielFilters() {
   const provinces = [...new Set(bonspiels
     .filter(b => !country || b.country === country)
     .map(b => b.province).filter(Boolean))].sort();
-  fill("b-province", provinces, "All provinces / states");
+  fill("b-province", provinces, "All provinces / states / regions");
   const categories = [...new Set(bonspiels.map(b => b.category).filter(Boolean))].sort();
   fill("b-category", categories, "All categories");
 }
@@ -322,9 +341,10 @@ function updateTravelLink() {
 
 function renderProvinceStats() {
   const entries = [];
-  for (const country of ["Canada", "USA", "Mexico"])
+  for (const country of allCountries())
     for (const [prov, n] of Object.entries(stats.by_province_by_country[country] || {}))
-      entries.push([prov, n, country]);
+      if (prov) entries.push([prov, n, country]);
+  entries.sort((a, b) => b[1] - a[1]);
   $("province-stats").innerHTML = entries
     .sort((a, b) => b[1] - a[1])
     .map(([prov, n, country]) => `<button type="button" class="stat" data-prov="${esc(prov)}" data-country="${esc(country)}" aria-label="Show clubs in ${esc(prov)}, ${esc(country)}"><strong>${n}</strong>${esc(prov)}<small>${esc(country)}</small></button>`)
@@ -420,7 +440,7 @@ let leafletMap = null, clusterLayer = null, storeLayer = null, bonspielLayer = n
 let leafletLoading = null, lastFitProvince = null, centerOnUserPending = false;
 const PRECISION_NOTE = {address: "Plotted by street address (approx.)",
   street: "Plotted by street (approx.)", city: "Plotted by city (approx.)",
-  province: "Plotted by province (approx.)"};
+  province: "Plotted by region (approx.)", country: "Plotted by country (approx.)"};
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -444,7 +464,7 @@ async function loadLeaflet() {
 function initMap() {
   L.Icon.Default.prototype.options.imagePath = 'vendor/leaflet/images/';
   leafletMap = L.map('map', {scrollWheelZoom: true});
-  leafletMap.fitBounds([[14, -168], [72, -52]]);  // North America
+  leafletMap.fitBounds([[14, -168], [72, 90]]);  // North America + Europe
   let tilesLoaded = 0, tilesFailed = 0;
   const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -465,7 +485,7 @@ function initMap() {
 function clubPopup(c) {
   const el = document.createElement('div');
   el.className = 'map-popup';
-  el.innerHTML = `<strong>${esc(c.name)}</strong><br>${esc(c.city)}, ${esc(c.province)}, ${esc(c.country)}` +
+  el.innerHTML = `<strong>${esc(c.name)}</strong><br>${esc(loc(c.city, c.province, c.country))}` +
     (c.address ? `<br>${esc(c.address)}` : '') +
     `<br><span class="muted">${esc(PRECISION_NOTE[c.coord_precision] || '')}</span><br>`;
   const btn = document.createElement('button');
@@ -485,7 +505,7 @@ async function renderMap() {
     `${(byPrecision.address || 0).toLocaleString()} by street address, ` +
     `${(byPrecision.street || 0).toLocaleString()} by street, ` +
     `${(byPrecision.city || 0).toLocaleString()} by city, ` +
-    `${(byPrecision.province || 0).toLocaleString()} by province. ` +
+    `${(byPrecision.province || 0).toLocaleString()} by region, ${(byPrecision.country || 0).toLocaleString()} by country. ` +
     'Click a cluster to zoom in, a pin for club details.';
   if (!(await loadLeaflet())) { $('map-fallback').hidden = false; return; }
   if (!leafletMap) initMap();
@@ -528,7 +548,7 @@ async function renderMap() {
     if ((prov || country) && fitPts.length) {
       leafletMap.fitBounds(L.latLngBounds(fitPts.map(c => [c.lat, c.lng])), {padding: [30, 30]});
     } else if (!prov && !country) {
-      leafletMap.fitBounds([[14, -168], [72, -52]]);
+      leafletMap.fitBounds([[14, -168], [72, 90]]);
     }
   }
 }
@@ -544,7 +564,7 @@ async function subscribe(e) {
     source: 'website',
   };
   if (!payload.email || !payload.province) {
-    status.textContent = 'Please enter your email and choose a province or state.';
+    status.textContent = 'Please enter your email and choose a province, state or region.';
     return;
   }
   if (!payload.consent) {
@@ -559,7 +579,7 @@ async function subscribe(e) {
     if (res.status === 404 || res.status === 405) throw new Error('static');
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Signup failed — please try again.');
-    status.textContent = 'Thanks — you are subscribed. Watch for curling updates in your province or state.';
+    status.textContent = 'Thanks — you are subscribed. Watch for curling updates in your province, state or region.';
     e.target.reset();
   } catch (err) {
     status.textContent = err.message === 'static' || err instanceof TypeError

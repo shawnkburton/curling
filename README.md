@@ -292,3 +292,18 @@ partner's delegation); none have been done from here.
   the import button shows the launch notice; manual fields still work.
   An optional logo/hero `image_url` field is stored with the club
   site and shown (https only) once approved.
+
+## Europe expansion (added 2026-12-09)
+
+- `build_data.py` ingests `../files/north-america-europe-curling-clubs.csv`
+  (North America 1,362 + Europe 1,211 = 2,573; Europe-only file and
+  summary in `../files/europe-curling-clubs*.{csv,md}`). Scotland/England/
+  Wales are separate country values. Site wording is "North America and
+  Europe" (not world); country filter groups by continent, region filter
+  adapts per country, newsletter/create region selects include Europe.
+- Europe geocoding: GeoNames city centroids (CC BY 4.0) plus paced
+  Nominatim/OpenStreetMap queries (© OpenStreetMap contributors, ODbL),
+  cached in `hidden_files/europe/geocode-cache.json` (not shipped).
+  Europe pin precision: address 10, street 44, city 507, region 594
+  (mostly Scottish RCCC-area centroids), country 56 — region/country
+  pins are approximate placeholders, labelled as such in the UI.

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>North American Curling Clubs Directory</title>
-<meta name="description" content="Search curling clubs across North America by name, city, province or state.">
+<title>Curling Clubs Directory — North America &amp; Europe</title>
+<meta name="description" content="Search curling clubs across North America and Europe by name, city, province, state or region.">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
 <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.Default.css">
@@ -20,12 +20,12 @@
       <circle cx="50" cy="50" r="8" fill="#ffffff"/>
       <circle cx="50" cy="50" r="2.4" fill="#071d33"/>
     </svg>
-    <h1>North American <span class="accent">Curling</span> Clubs</h1>
-    <p class="hero-lede">Every club, every province and state — find a place to curl, follow the news, and give your club its own home on the web.</p>
+    <h1>Curling <span class="accent">Clubs</span> Directory</h1>
+    <p class="hero-lede">Clubs across North America and Europe — find a place to curl, follow the news, and give your club its own home on the web.</p>
     <p id="tagline">Loading directory…</p>
     <ul class="stat-chips">
-      <li><strong id="stat-clubs">1,362</strong> clubs &amp; facilities</li>
-      <li><strong>3</strong> countries</li>
+      <li><strong id="stat-clubs">2,573</strong> clubs &amp; facilities</li>
+      <li><strong id="stat-countries">41</strong> countries</li>
       <li><strong>57</strong> Facebook groups</li>
       <li><strong id="stat-stores">36</strong> equipment stores</li>
       <li><strong id="stat-rentals">136</strong> clubs with rentals</li>
@@ -46,16 +46,16 @@
       </div>
       <div class="field">
         <label for="country">Country</label>
-        <select id="country"><option value="">All of North America</option></select>
+        <select id="country"><option value="">All countries</option></select>
       </div>
       <div class="field">
-        <label for="province">Province / state</label>
-        <select id="province"><option value="">All provinces / states</option></select>
+        <label for="province">Province / state / region</label>
+        <select id="province"><option value="">All provinces / states / regions</option></select>
       </div>
       <div class="field">
         <label for="sort">Sort by</label>
         <select id="sort">
-          <option value="province">Country, province/state, then city</option>
+          <option value="province">Country, province/state/region, then city</option>
           <option value="name">Club name</option>
           <option value="city">City</option>
         </select>
@@ -88,7 +88,7 @@
     <p class="note" id="sheets-note">Sheets &amp; facility details are being collected — shown where known.</p>
     <p class="note" id="near-me-status" role="status"></p>
     <div id="map-wrap" hidden>
-      <div id="map" aria-label="Map of North America with curling club locations"></div>
+      <div id="map" aria-label="Map of North America and Europe with curling club locations"></div>
       <p class="note" id="map-legend">Legend: blue pins = clubs (clustered), orange $ pins = equipment stores, purple ★ pins = bonspiel hosts. Tick “Rentals” to show only clubs confirmed to offer rentals.</p>
       <p class="note" id="map-note">Approximate locations: plotted by street address where known, otherwise by city.</p>
       <p class="note" id="map-fallback" hidden>Map tiles could not be loaded — the list view still works with the same filters.</p>
@@ -117,8 +117,8 @@
         <select id="b-country"><option value="">All countries</option></select>
       </div>
       <div class="field">
-        <label for="b-province">Province / state</label>
-        <select id="b-province"><option value="">All provinces / states</option></select>
+        <label for="b-province">Province / state / region</label>
+        <select id="b-province"><option value="">All provinces / states / regions</option></select>
       </div>
       <div class="field">
         <label for="b-category">Category</label>
@@ -160,7 +160,7 @@
           <input id="travel-city" type="text" placeholder="e.g. Kelowna" autocomplete="off">
         </div>
         <div class="field grow">
-          <label for="travel-province">Province / state (optional)</label>
+          <label for="travel-province">Province / state / region (optional)</label>
           <input id="travel-province" type="text" placeholder="e.g. British Columbia" autocomplete="off">
         </div>
         <div class="field">
@@ -179,13 +179,13 @@
 
   <section class="newsletter" id="newsletter" aria-labelledby="newsletter-heading">
     <h2 id="newsletter-heading">The Sheet — our newsletter</h2>
-    <p>One email a month: clubs, bonspiels and learn-to-curl nights in your province or state. No spam, unsubscribe anytime. <a href="newsletter.html">Sign up for our newsletter</a> · <a href="newsletter-issue-01.html">See the first issue</a></p>
+    <p>One email a month: clubs, bonspiels and learn-to-curl nights in your province, state or region. No spam, unsubscribe anytime. <a href="newsletter.html">Sign up for our newsletter</a> · <a href="newsletter-issue-01.html">See the first issue</a></p>
     <form id="subscribe-form" novalidate>
       <label>Email <input type="email" id="sub-email" required autocomplete="email" placeholder="you@example.ca"></label>
-      <label>Province / state
+      <label>Province / state / region
         <select id="sub-province" required><option value="">Choose…</option></select></label>
       <label class="check consent"><input type="checkbox" id="sub-consent">
-        Yes, email me curling updates for my province or state. I can unsubscribe anytime.</label>
+        Yes, email me curling updates for my province, state or region. I can unsubscribe anytime.</label>
       <label class="hp" aria-hidden="true">Leave blank <input type="text" id="sub-website" tabindex="-1" autocomplete="off"></label>
       <button type="submit">Subscribe</button>
       <p class="note" id="sub-status" role="status"></p>
@@ -199,7 +199,7 @@
   </section>
 
   <section aria-labelledby="provinces-heading">
-    <h2 id="provinces-heading">Clubs by province / state</h2>
+    <h2 id="provinces-heading">Clubs by province / state / region</h2>
     <div id="province-stats" class="stats"></div>
   </section>
 
@@ -215,7 +215,7 @@
   <p>Club listed incorrectly, or want a correction or removal? <a href="mailto:corrections@example.com">Request a correction</a> (placeholder — update before launch).</p>
   <p><a href="newsletter.html">Sign up for our newsletter</a></p>
   <p><a class="header-link secondary fb-link" href="https://www.facebook.com/profile.php?id=61597494717293" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg> Connect on Facebook</a></p>
-  <p class="muted">Map locations use Natural Resources Canada and U.S. Census Bureau geocoding (this product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau) with city coordinates from GeoNames (CC BY 4.0).</p>
+  <p class="muted">Map locations use Natural Resources Canada and U.S. Census Bureau geocoding (this product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau), OpenStreetMap/Nominatim geocoding for Europe (© OpenStreetMap contributors, ODbL), and city coordinates from GeoNames (CC BY 4.0).</p>
   <p id="generated" class="muted"></p>
 </footer>
 

@@ -20,14 +20,25 @@ const REGIONS = {
   "Mexico": ["Estado de México"],
 };
 
-function populateRegions() {
+async function populateRegions() {
   const sel = $("sub-province");
-  for (const [country, regions] of Object.entries(REGIONS)) {
+  let regionsByCountry = REGIONS;
+  try {
+    const stats = await fetch("data/stats.json").then(r => r.json());
+    const na = ["Canada", "USA", "Mexico"];
+    const countries = [...na, ...Object.keys(stats.by_country).filter(c => !na.includes(c)).sort()];
+    regionsByCountry = {};
+    for (const country of countries) {
+      const regions = Object.keys(stats.by_province_by_country[country] || {}).filter(Boolean);
+      regionsByCountry[country] = regions.length ? regions : [country];
+    }
+  } catch { /* fall back to built-in North America list */ }
+  for (const [country, regions] of Object.entries(regionsByCountry)) {
     const group = document.createElement("optgroup");
     group.label = country;
     for (const region of regions) {
       const o = document.createElement("option");
-      o.value = `${region}, ${country}`;
+      o.value = region === country ? country : `${region}, ${country}`;
       o.textContent = region;
       group.appendChild(o);
     }
@@ -46,7 +57,7 @@ async function subscribe(e) {
     source: "newsletter-page",
   };
   if (!payload.email || !payload.province) {
-    status.textContent = "Please enter your email and choose a province or state.";
+    status.textContent = "Please enter your email and choose a province, state or region.";
     return;
   }
   if (!payload.consent) {
@@ -61,7 +72,7 @@ async function subscribe(e) {
     if (res.status === 404 || res.status === 405) throw new Error("static");
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Signup failed — please try again.");
-    status.textContent = "Thanks — you are subscribed to The Sheet. Watch for curling updates in your province or state.";
+    status.textContent = "Thanks — you are subscribed to The Sheet. Watch for curling updates in your province, state or region.";
     e.target.reset();
   } catch (err) {
     status.textContent = err.message === "static" || err instanceof TypeError
