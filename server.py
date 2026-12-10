@@ -71,6 +71,7 @@ STATIC_FILES = {
     "/newsletter.html": ("newsletter.html", "text/html; charset=utf-8"),
     "/newsletter.js": ("newsletter.js", "text/javascript; charset=utf-8"),
     "/newsletter-issue-01.html": ("newsletter-issue-01.html", "text/html; charset=utf-8"),
+    "/preview/curlbeaumont.html": ("preview/curlbeaumont.html", "text/html; charset=utf-8"),
     "/create.js": ("create.js", "text/javascript; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/news.js": ("news.js", "text/javascript; charset=utf-8"),
@@ -582,13 +583,14 @@ class _ImportPageParser(HTMLParser):
 
     _IGNORE = {"script", "style", "noscript", "svg", "template", "iframe"}
     _CHROME = {"nav", "footer", "header", "aside"}
-    _CAPTURE = {"title", "h1", "h2", "h3", "p", "li"}
+    _CAPTURE = {"title", "h1", "h2", "h3", "p", "li", "strong"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.title = ""
         self.meta = {}
         self.headings = []
+        self.strong_texts = []
         self.paragraphs = []
         self.list_items = []
         self.links = []    # (href, text)
@@ -639,6 +641,10 @@ class _ImportPageParser(HTMLParser):
                     self.paragraphs.append(text)
                 elif not in_chrome and kind == "li":
                     self.list_items.append(text)
+                elif not in_chrome and kind == "strong":
+                    # Many club sites (e.g. Joomla) put bonspiel/league
+                    # names in bold paragraphs rather than headings.
+                    self.strong_texts.append(text)
         if tag in self._stack:
             while self._stack and self._stack[-1] != tag:
                 self._stack.pop()
@@ -727,9 +733,10 @@ def _import_lines(pages, keywords, limit=30):
 def _import_page_lines(page, limit=30):
     """Headings/list items from a dedicated leagues/bonspiels page."""
     generic = {"home", "contact", "contact us", "about", "about us",
-               "leagues", "bonspiels", "events", "menu", "login"}
+               "about our club", "follow us", "leagues", "bonspiels",
+               "events", "menu", "login"}
     lines, seen = [], set()
-    for text in page.headings + page.list_items:
+    for text in page.headings + page.strong_texts + page.list_items:
         low = text.lower()
         if low in generic or low in seen or not (4 <= len(text) <= 120):
             continue
